@@ -1,0 +1,141 @@
+"""Semantic retrieval tests using an isolated local Qdrant collection."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+
+from neprag.qdrant_store import QdrantConfig, insert_embedded_chunks, open_qdrant
+from neprag.retrieval import semantic_search
+
+
+class FixedQueryEmbedding(Embeddings):
+    def __init__(self, vector: list[float]):
+        self.vector = vector
+        self.queries: list[str] = []
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        raise AssertionError("retrieval must not embed the stored corpus")
+
+    def embed_query(self, text: str) -> list[float]:
+        self.queries.append(text)
+        return self.vector
+
+
+class SemanticSearchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        root = Path(self.temporary.name)
+        self.pdf_a = root / "book-a.pdf"
+        self.pdf_b = root / "book-b.pdf"
+        self.pdf_a.write_bytes(b"book a")
+        self.pdf_b.write_bytes(b"book b")
+        self.config = QdrantConfig(
+            storage_path=root / "qdrant", collection_name="retrieval_test", vector_size=3
+        )
+        self.client = open_qdrant(self.config)
+        self.model = FixedQueryEmbedding([1.0, 0.0, 0.0])
+
+    def tearDown(self) -> None:
+        self.client.close()
+        self.temporary.cleanup()
+
+    def _store_sample_chunks(self) -> None:
+        chunks = [
+            Document(
+                page_content="दुष्यन्त र शकुन्तलाको भेट आश्रममा हुन्छ।",
+                metadata={
+                    "source": str(self.pdf_a),
+                    "page": 12,
+                    "printed_page": "८",
+                    "chunk_index": 30,
+                    "extraction_method": "ocr",
+                    "extraction_quality": "ocr_needs_review",
+                    "review_required": True,
+                    "quality_flags": ["ocr_used"],
+                },
+            ),
+            Document(
+                page_content="पृथ्वीराज चौहानको वीरताको वर्णन।",
+                metadata={"source": str(self.pdf_a), "page": 21, "printed_page": "१७", "chunk_index": 52},
+            ),
+            Document(
+                page_content="बिरुवाले प्रकाश संश्लेषणबाट खाना बनाउँछन्।",
+                metadata={"source": str(self.pdf_b), "page": 2, "printed_page": None, "chunk_index": 4},
+            ),
+        ]
+        vectors = [[1.0, 0.0, 0.0], [0.8, 0.6, 0.0], [-1.0, 0.0, 0.0]]
+        insert_embedded_chunks(self.client, chunks[:2], vectors[:2], self.pdf_a, config=self.config)
+        insert_embedded_chunks(self.client, [chunks[2]], [vectors[2]], self.pdf_b, config=self.config)
+
+    def test_empty_collection_returns_no_results(self) -> None:
+        results = semantic_search("शकुन्तला को हुन्?", self.client, self.model, config=self.config)
+        self.assertEqual(results, [])
+        self.assertEqual(self.model.queries, ["शकुन्तला को हुन्?"])
+
+    def test_top_k_ranking_and_citations_are_preserved(self) -> None:
+        self._store_sample_chunks()
+        timings: dict[str, float] = {}
+        results = semantic_search(
+            "What happens when Dushyanta meets Shakuntala?",
+            self.client,
+            self.model,
+            top_k=2,
+            config=self.config,
+            timings=timings,
+        )
+        self.assertEqual(len(results), 2)
+        self.assertGreaterEqual(results[0].score, results[1].score)
+        self.assertIn("दुष्यन्त", results[0].page_content)
+        self.assertEqual(results[0].source, str(self.pdf_a))
+        self.assertEqual(results[0].page, 12)
+        self.assertEqual(results[0].printed_page, "८")
+        self.assertEqual(results[0].chunk_index, 30)
+        self.assertEqual(results[0].extraction_method, "ocr")
+        self.assertEqual(results[0].review_required, True)
+        self.assertEqual(results[0].quality_flags, ["ocr_used"])
+        self.assertEqual(results[0].metadata["page"], 12)
+        self.assertTrue(results[0].point_id)
+        self.assertGreaterEqual(timings["query_embedding_seconds"], 0)
+        self.assertGreaterEqual(timings["qdrant_retrieval_seconds"], 0)
+
+    def test_source_filter_and_repeatability(self) -> None:
+        self._store_sample_chunks()
+        first = semantic_search(
+            "पृथ्वीराज चौहानबारे बताउनुहोस्",
+            self.client,
+            self.model,
+            top_k=10,
+            source=str(self.pdf_a),
+            config=self.config,
+        )
+        second = semantic_search(
+            "पृथ्वीराज चौहानबारे बताउनुहोस्",
+            self.client,
+            self.model,
+            top_k=10,
+            source=str(self.pdf_a),
+            config=self.config,
+        )
+        self.assertEqual(len(first), 2)
+        self.assertTrue(all(result.source == str(self.pdf_a) for result in first))
+        self.assertEqual(
+            [(result.point_id, result.score) for result in first],
+            [(result.point_id, result.score) for result in second],
+        )
+
+    def test_rejects_empty_query_invalid_top_k_and_bad_query_vector(self) -> None:
+        for query, top_k in (("  ", 3), ("valid", 0), ("valid", -1)):
+            with self.subTest(query=query, top_k=top_k), self.assertRaises(ValueError):
+                semantic_search(query, self.client, self.model, top_k=top_k, config=self.config)
+        wrong_dimension_model = FixedQueryEmbedding([1.0, 0.0])
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            semantic_search("valid", self.client, wrong_dimension_model, config=self.config)
+
+
+if __name__ == "__main__":
+    unittest.main()

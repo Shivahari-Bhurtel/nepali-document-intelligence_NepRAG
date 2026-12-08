@@ -64,6 +64,7 @@ vector_stores/
 vector_db/
 chroma/
 data/qdrant/
+data/uploads/
 data/vector_store/
 data/embeddings/
 data/indexes/
@@ -91,12 +92,18 @@ data/temp/
 *.pdf.part
 *.ocr.txt
 
+# Original source PDFs are kept local by default
+data/raw/*.pdf
+
 # Logs and generated build/package artifacts
 logs/
 *.log
 build/
 dist/
 *.egg-info/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
 
 # Test and tool output
 .cache/

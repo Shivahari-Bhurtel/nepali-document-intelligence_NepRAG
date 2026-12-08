@@ -1,0 +1,2 @@
+{"id":"prithviraj-title","question":"यस काव्यको शीर्षक के हो?","expected_answer":"पृथ्वीराज चौहान","source_filename":"sahityaras-prithviraj-chauhan.pdf","expected_page":1,"expected_chunk_index":0,"evidence":"पृथ्वीराज चौहान"}
+{"id":"prithviraj-address","question":"कवितामा कविले कसलाई सम्बोधन गर्दै पढ्न भनेका छन्?","expected_answer":"भाइ बहिनी","source_filename":"sahityaras-prithviraj-chauhan.pdf","expected_page":1,"expected_chunk_index":0,"evidence":"लिएर पढौँ हे भाइ बहिनी"}
