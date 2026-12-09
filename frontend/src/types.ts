@@ -35,6 +35,17 @@ export interface IndexedDocument {
   indexed_page_count: number;
 }
 
+const BOOK_DISPLAY_TITLES: Record<string, string> = {
+  "munamadan.pdf": "मुनामदन",
+  "champa_print.pdf": "चम्पा",
+  "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": "शकुन्तला महाकाव्य",
+};
+
+export function getBookDisplayTitle(filename: string | null): string {
+  if (!filename) return "Unknown document";
+  return BOOK_DISPLAY_TITLES[filename] ?? filename;
+}
+
 export interface DocumentsResponse {
   documents: IndexedDocument[];
   count: number;

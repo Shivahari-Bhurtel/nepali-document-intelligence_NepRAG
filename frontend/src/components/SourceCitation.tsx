@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { AlertTriangle, FileText } from "lucide-react";
 import type { Citation } from "../types";
+import { getBookDisplayTitle } from "../types";
 
 interface SourceCitationProps {
   citations: Citation[];
@@ -87,7 +88,7 @@ export function SourceCitation({
   if (items.length === 0) {
     return (
       <p className="citations-empty">
-        No source citations were returned for this response.
+        यस उत्तरका लागि स्रोत उल्लेख उपलब्ध छैन।
       </p>
     );
   }
@@ -95,11 +96,12 @@ export function SourceCitation({
   return (
     <div className="citations-block">
       <div className="citations-heading">
-        {showingFallbackRefs ? "Retrieved context references" : "Sources"}
+        {showingFallbackRefs ? "प्राप्त सन्दर्भहरू" : "स्रोतहरू"}
       </div>
       <div className="citations-list" aria-label="Answer source citations">
         {items.map((citation) => {
           const canJump = citation.physical_page !== null;
+          const bookTitle = getBookDisplayTitle(citation.source_filename);
           return (
             <button
               key={`${citation.reference_id}-${citation.source ?? "unknown"}-${citation.chunk_index ?? "x"}`}
@@ -112,19 +114,19 @@ export function SourceCitation({
               }}
               title={
                 citation.physical_page !== null
-                  ? `Open ${citation.source_filename ?? "document"} at page ${citation.physical_page}`
-                  : citation.source_filename ?? "Source reference"
+                  ? `Open ${bookTitle} (${citation.source_filename ?? "document"}) at page ${citation.physical_page}`
+                  : bookTitle
               }
             >
               <span className="citation-chip-num">{citation.reference_id}</span>
               <FileText size={12} strokeWidth={1.75} className="muted-icon" aria-hidden="true" />
               <span className="citation-chip-body">
                 <span className="citation-chip-name">
-                  {citation.source_filename ?? "Unknown document"}
+                  {bookTitle}
                 </span>
                 <span className="citation-chip-meta">
-                  {citation.physical_page !== null && `p. ${citation.physical_page}`}
-                  {citation.printed_page && ` · folio ${citation.printed_page}`}
+                  {citation.physical_page !== null && `पृ. ${citation.physical_page.toLocaleString("ne-NP")}`}
+                  {citation.printed_page && ` · फोलियो ${citation.printed_page}`}
                   {citation.score !== null && ` · ${(citation.score * 100).toFixed(0)}%`}
                 </span>
               </span>

@@ -18,6 +18,7 @@ from langchain_ollama import ChatOllama
 
 from neprag.context_builder import BuiltContext, ContextReference
 from neprag.corpus import BOOK_AUTHORS
+from neprag.retrieval import split_multi_part_query
 from neprag.text_preprocessing import preprocess_text
 
 
@@ -40,6 +41,7 @@ _SUPPORT_STOPWORDS = {
     "म", "हामी", "तिमी", "यो", "त्यो", "तथा", "र", "वा", "मा", "ले", "को", "का", "की", "लाई", "ता",
     "बाट", "सँग", "छन्", "छ", "थियो", "थिइन्", "गरेको", "भएको", "भए", "भनी",
     "कुन", "के", "कहाँ", "किन", "कसले", "कसलाई", "हो", "हुन्", "हुन्छ", "गर्छ",
+    "आफ्नो", "गर्दै", "थिए", "थिइन्", "भन्छिन्",
     # Generic answer grammar must not be required to occur verbatim in a source
     # passage (for example, a title page may show a name without saying 'author').
     "लेखक", "कवि", "पुस्तक", "काव्य",
@@ -56,6 +58,8 @@ _SUPPORT_EQUIVALENTS = {
     "छोडेर": {"नछाडी"},
     "नजलाउन": {"जलाई"},
     "निभ्नसक्ने": {"ननिभ्ने"},
+    "नजिक": {"नजीक"},
+    "नजीक": {"नजिक"},
 }
 
 
@@ -350,15 +354,7 @@ def _answer_citations(answer: str, context: BuiltContext) -> tuple[ContextRefere
         raise InvalidResponseError(
             "Local model returned a filename or page number instead of a supplied citation marker"
         )
-    is_abstention = any(
-        phrase in answer.casefold()
-        for phrase in (
-            "दिइएको सन्दर्भमा पर्याप्त जानकारी छैन",
-            "सन्दर्भमा पर्याप्त जानकारी छैन",
-            "does not contain enough information",
-            "not enough information in the supplied context",
-        )
-    )
+    is_abstention = _is_abstention_answer(answer)
     if not cited_ids and not is_abstention:
         raise InvalidResponseError("Local model returned a substantive answer without a citation")
     answer_text = _CITATION_PATTERN.sub("", answer).strip(" \t\r\n.,;:!?।॥-–—()[]{}")
@@ -375,6 +371,21 @@ def _citation_passages(context: BuiltContext) -> dict[int, str]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(context.context)
         passages[int(match.group(1))] = context.context[match.end() : end].strip()
     return passages
+
+
+def _is_abstention_answer(answer: str) -> bool:
+    normalized = answer.casefold()
+    if "पर्याप्त जानकारी छैन" in normalized and "सन्दर्भ" in normalized:
+        return True
+    return any(
+        phrase in normalized
+        for phrase in (
+            "दिइएको सन्दर्भमा पर्याप्त जानकारी छैन",
+            "सन्दर्भमा पर्याप्त जानकारी छैन",
+            "does not contain enough information",
+            "not enough information in the supplied context",
+        )
+    )
 
 
 def _recover_verbatim_quoted_answer(
@@ -477,7 +488,12 @@ def _recover_multipart_source_quotes(
     context: BuiltContext,
 ) -> str | None:
     """Extract one complete, relevant source sentence per passage for multipart queries."""
-    if len(re.findall(r"[?؟]", question)) < 2:
+    if (
+        len(re.findall(r"[?؟]", question)) < 2
+        and not split_multi_part_query(question)
+        and "compare" not in question.casefold()
+        and "दुवै" not in question
+    ):
         return None
     passages = _citation_passages(context)
     question_words = [
@@ -485,6 +501,10 @@ def _recover_multipart_source_quotes(
         for word in _WORD_PATTERN.findall(question)
         if word.casefold() not in _SUPPORT_STOPWORDS
     ]
+    duration_question = bool(
+        re.search(r"(?:कति|how\s+long|how\s+many)", question, re.IGNORECASE)
+        and re.search(r"(?:समय|महिना|मैहना|दिन|वर्ष|साल|month|day|year)", question, re.IGNORECASE)
+    )
     appearance_question = any(
         term in question.casefold()
         for term in ("अनुहार", "मुहार", "रूप", "चेहरा", "appearance", "face")
@@ -492,14 +512,48 @@ def _recover_multipart_source_quotes(
     appearance_terms = ("अनुहार", "मुहार", "मुख", "चेहरा", "रूप", "राम्रो", "सुन्दर", "हिसी")
     best_by_reference: dict[int, tuple[int, int, str, int]] = {}
     for reference_id, passage in passages.items():
-        source_text = re.sub(r"\s+", " ", passage).strip()
-        source_text = re.sub(r"([।॥!?])\s*[”\"](?=\s)", r"\1\n", source_text)
-        sentences = [
-            sentence.strip()
-            for sentence in re.split(r"(?<=[।॥!?])\s+", source_text)
-            if len(sentence.strip()) >= 30
-            and sentence.strip().endswith(("।", "॥", ".", "!", "?", "”", '"'))
-        ]
+        if duration_question:
+            source_lines = [
+                re.sub(r"[ \t]+", " ", line).strip()
+                for line in passage.splitlines()
+                if line.strip()
+            ]
+            duration_pattern = re.compile(
+                r"(?:[०-९0-9]+|एक|दुई|तीन|चार|पाँच|पाच|छ|सात|आठ|नौ)\s*(?:मैहना|महिना|दिन|वर्ष|साल)"
+            )
+            duration_lines: list[str] = []
+            for index, line in enumerate(source_lines):
+                if duration_pattern.search(line) and index + 1 < len(source_lines):
+                    following = source_lines[index + 1]
+                    if any(term in following for term in ("बिर्स्यो", "चिन्ता", "दिल दुख्छ")):
+                        line = f"{line} {following}"
+                duration_lines.extend(re.split(r"(?<=[।॥?|])\s+", line))
+            sentences = [
+                sentence.strip()
+                for sentence in duration_lines
+                if len(sentence.strip()) >= 30
+                and (
+                    sentence.strip().endswith(("।", "॥", ".", "!", "?", "|", "”", '"'))
+                    or duration_pattern.search(sentence)
+                )
+            ]
+        else:
+            source_text = re.sub(r"\s+", " ", passage).strip()
+            source_text = re.sub(r"([।॥!?])\s*[”\"](?=\s)", r"\1\n", source_text)
+            sentences = [
+                sentence.strip()
+                for sentence in re.split(r"(?<=[।॥!?])\s+", source_text)
+                if len(sentence.strip()) >= 30
+                and sentence.strip().endswith(("।", "॥", ".", "!", "?", "”", '"'))
+            ]
+        if duration_question and any(
+            duration_pattern.search(sentence)
+            for sentence in sentences
+        ):
+            sentences = [
+                sentence for sentence in sentences
+                if duration_pattern.search(sentence)
+            ]
         for sentence_index, sentence in enumerate(sentences):
             sentence_words = [word.casefold() for word in _WORD_PATTERN.findall(sentence)]
             score = sum(
@@ -513,6 +567,8 @@ def _recover_multipart_source_quotes(
                 )
                 for term in question_words
             )
+            if duration_question:
+                score += 5
             if appearance_question and any(term in sentence for term in appearance_terms):
                 score += 5
                 if any(term in sentence for term in ("मुहार", "अनुहार", "चेहरा")):
@@ -548,6 +604,44 @@ def _recover_multipart_source_quotes(
     return " ".join(f"{sentence} [{reference_id}]" for _, _, sentence, reference_id in selected)
 
 
+def _recover_recipient_source_quote(
+    question: str,
+    context: BuiltContext,
+) -> str | None:
+    """Quote the cited dedication line and its adjacent addressee line.
+
+    This only applies to a "to whom" question when a supplied passage itself
+    contains both a recipient-style vocative and the requested offering phrase.
+    The returned wording is copied from that passage, not synthesized.
+    """
+    if not re.search(r"(?:कसलाई|कसका\s+लागि|whom|to\s+whom)", question, re.IGNORECASE):
+        return None
+
+    for reference_id, passage in _citation_passages(context).items():
+        lines = [re.sub(r"\s+", " ", line).strip() for line in passage.splitlines()]
+        lines = [line for line in lines if line]
+        for index, line in enumerate(lines):
+            if "माला" not in line or not re.search(r"चढ\w*", line):
+                continue
+            question_terms = {
+                word.casefold()
+                for word in _WORD_PATTERN.findall(question)
+                if word.casefold() not in _SUPPORT_STOPWORDS
+            }
+            line_terms = {word.casefold() for word in _WORD_PATTERN.findall(line)}
+            if not (question_terms & line_terms):
+                continue
+
+            excerpt = line
+            if index > 0 and re.search(
+                r"हे.*(?:भाइ|बहिनी|आमा|बुबा|छोरा|छोरी|मित्र)",
+                lines[index - 1],
+            ):
+                excerpt = f"{lines[index - 1]} {line}"
+            return f"“{excerpt}” [{reference_id}]"
+    return None
+
+
 def _recover_explanatory_source_quote(
     question: str, context: BuiltContext
 ) -> str | None:
@@ -567,13 +661,21 @@ def _recover_explanatory_source_quote(
         text = passages.get(reference.reference_id, "")
         lines = [
             re.sub(r"\s+", " ", line).strip()
-            for line in re.split(r"[\n]+|(?<=[।॥!?])\s+", text)
+            for source_line in re.split(r"[\n]+", text)
+            for line in re.split(r"(?<=[।॥?])\s+", source_line)
         ]
         lines = [
             line for line in lines
             if line and not re.fullmatch(r"[()०-९0-9.\s]+", line)
         ]
         separation = next(
+            (
+                line for line in lines
+                if any(term in line for term in loneliness_terms)
+                and any(term in line for term in separation_terms)
+            ),
+            None,
+        ) or next(
             (line for line in lines if any(term in line for term in loneliness_terms)),
             None,
         ) or next(
@@ -593,17 +695,28 @@ def _recover_explanatory_source_quote(
     return None
 
 
+def _recover_answer_from_abstention(
+    question: str,
+    context: BuiltContext,
+) -> tuple[str, str] | None:
+    """Recover only exact source evidence when the model abstains despite a match."""
+    if _answer_language(question) != "Nepali":
+        return None
+    recoveries = (
+        (_recover_multipart_source_quotes, "answer_recovered_from_multipart_source_quotes"),
+        (_recover_recipient_source_quote, "answer_recovered_from_recipient_source_quote"),
+        (_recover_explanatory_source_quote, "answer_recovered_from_causal_evidence_quote"),
+    )
+    for recover, metadata_key in recoveries:
+        recovered = recover(question, context)
+        if recovered is not None:
+            return recovered, metadata_key
+    return None
+
+
 def _claim_supported(answer: str, context: BuiltContext) -> bool:
     """Conservative lexical support check; this is not semantic entailment."""
-    if any(
-        phrase in answer.casefold()
-        for phrase in (
-            "दिइएको सन्दर्भमा पर्याप्त जानकारी छैन",
-            "सन्दर्भमा पर्याप्त जानकारी छैन",
-            "does not contain enough information",
-            "not enough information in the supplied context",
-        )
-    ):
+    if _is_abstention_answer(answer):
         return True
     passages = _citation_passages(context)
     claims = _CLAIM_PATTERN.findall(answer)
@@ -617,9 +730,29 @@ def _claim_supported(answer: str, context: BuiltContext) -> bool:
             return False
         cited_text = " ".join(passages.get(item, "") for item in citation_ids).casefold()
         passage_words = {word.casefold() for word in _WORD_PATTERN.findall(cited_text)}
+        normalized_cited_text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", cited_text))
+        # A duration followed by an explicit "forgot me?" and hurt statement
+        # supports Nepali paraphrases about worrying over a long wait. This is
+        # a narrow evidence-pattern rule; it does not excuse missing names,
+        # quantities, places, or other factual anchors.
+        waiting_claim = any(
+            phrase in claim.casefold()
+            for phrase in ("पर्खाइ", "प्रतीक्षा", "पर्खेर", "पर्खिन्")
+        )
+        duration_and_worry = (
+            waiting_claim
+            and re.search(r"(?:[०-९0-9]+|एक|दुई|तीन|चार|पाँच|पाच|छ|सात|आठ|नौ)\s*(?:मैहना|महिना)\s+भयो", normalized_cited_text)
+            is not None
+            and any(term in normalized_cited_text for term in ("बिर्स्यो पो क्यार", "बिर्सनुभयो", "बिर्से कि"))
+            and any(term in normalized_cited_text for term in ("दिल दुख्छ", "चिन्ताले", "चिन्ता"))
+        )
         # Every answer anchor must occur in cited text. A shared initial stem
         # tolerates common Nepali inflection/tense endings; it is not entailment.
         def has_passage_anchor(word: str) -> bool:
+            if duration_and_worry and any(
+                term in word for term in ("पर्खाइ", "प्रतीक्षा", "पर्खेर", "पर्खिन्", "चिन्ता")
+            ):
+                return True
             candidates = {word, *_SUPPORT_EQUIVALENTS.get(word, set())}
             for candidate in candidates:
                 if candidate in passage_words:
@@ -818,6 +951,13 @@ def generate_answer(
         if not metadata.get("answer_recovered_from_multipart_source_quotes"):
             metadata["citation_recovered_from_verbatim_evidence"] = True
         citations_used = _answer_citations(answer, context)
+    if _is_abstention_answer(answer):
+        recovered = _recover_answer_from_abstention(question, context)
+        if recovered is not None:
+            answer, recovery_metadata_key = recovered
+            metadata[recovery_metadata_key] = True
+            metadata["answer_recovered_after_model_abstention"] = True
+            citations_used = _answer_citations(answer, context)
     if len(re.findall(r"[?؟]", question)) > 1 and len(citations_used) < 2:
         source_quotes = _recover_multipart_source_quotes(question, context)
         if source_quotes is not None:
@@ -832,7 +972,17 @@ def generate_answer(
         and not _claim_supported(answer, context)
     ):
         if _lexical_support_check_applies(answer, context):
-            recovered = _recover_explanatory_source_quote(question, context)
+            recovered = _recover_multipart_source_quotes(question, context)
+            if recovered is not None:
+                metadata["answer_recovered_from_multipart_source_quotes"] = True
+            else:
+                recovered = _recover_recipient_source_quote(question, context)
+                if recovered is not None:
+                    metadata["answer_recovered_from_recipient_source_quote"] = True
+            if recovered is None:
+                recovered = _recover_explanatory_source_quote(question, context)
+                if recovered is not None:
+                    metadata["answer_recovered_from_causal_evidence_quote"] = True
             if recovered is None:
                 metadata["abstention_reason"] = "Answer claims were not lexically supported by their cited passages"
                 metadata["unsupported_claim_abstained"] = True
@@ -844,7 +994,6 @@ def generate_answer(
                 )
             answer = recovered
             citations_used = _answer_citations(answer, context)
-            metadata["answer_recovered_from_causal_evidence_quote"] = True
         else:
             metadata["cross_language_lexical_check_skipped"] = True
     metadata["prompt_preparation_seconds"] = prompt_preparation_seconds

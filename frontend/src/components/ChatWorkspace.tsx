@@ -258,13 +258,10 @@ export function ChatWorkspace({
                       <>
                         <div className="assistant-meta-line">
                           <span>
-                            Retrieved{" "}
                             {typeof message.result.retrieval_metadata.retrieved_count === "number"
-                              ? `${message.result.retrieval_metadata.retrieved_count} passages`
-                              : "context"}
+                              ? `${message.result.retrieval_metadata.retrieved_count.toLocaleString("ne-NP")} वटा अंश प्राप्त भए`
+                              : "सन्दर्भ प्राप्त भए"}
                           </span>
-                          <span>·</span>
-                          <span>{message.result.model_name}</span>
                         </div>
                         <AnswerTextWithCitations
                           answer={message.result.answer}
@@ -294,7 +291,7 @@ export function ChatWorkspace({
               {busy && (
                 <div className="chat-thinking-row" role="status">
                   <Loader2 size={14} className="spin-icon" aria-hidden="true" />
-                  <span>Retrieving passages and generating response…</span>
+                  <span>सन्दर्भ खोजी उत्तर तयार हुँदैछ…</span>
                 </div>
               )}
               <div ref={messagesEndRef} />

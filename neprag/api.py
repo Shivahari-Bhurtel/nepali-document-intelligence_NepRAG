@@ -32,6 +32,7 @@ from neprag.performance import log_performance
 from neprag.pipeline import QuestionAnswerResult, answer_question
 from neprag.qdrant_store import QdrantConfig, open_qdrant
 from neprag.corpus import SUPPORTED_BOOK_DOCUMENT_IDS, SUPPORTED_BOOK_FILENAMES
+from neprag.retrieval import build_sparse_retrieval_index
 
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,7 @@ class AppResources:
     generation_config: GenerationConfig
     operation_lock: Any
     embedding_config: EmbeddingConfig = field(default_factory=EmbeddingConfig)
+    sparse_index: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -137,6 +139,7 @@ def _load_resources() -> AppResources:
     generation_config = GenerationConfig.from_env()
     embedding_model = load_embedding_model(embedding_config)
     qdrant_client = open_qdrant(qdrant_config)
+    sparse_index = build_sparse_retrieval_index(qdrant_client, qdrant_config)
     return AppResources(
         embedding_model=embedding_model,
         qdrant_client=qdrant_client,
@@ -144,6 +147,7 @@ def _load_resources() -> AppResources:
         generation_config=generation_config,
         operation_lock=threading.BoundedSemaphore(generation_config.concurrency_limit),
         embedding_config=embedding_config,
+        sparse_index=sparse_index,
     )
 
 
@@ -480,7 +484,10 @@ def _run_pipeline(
         qdrant_client=resources.qdrant_client,
         qdrant_config=resources.qdrant_config,
         **(
-            {"generation_config": resources.generation_config}
+            {
+                "generation_config": resources.generation_config,
+                "sparse_index": resources.sparse_index,
+            }
             if function is answer_question
             else {}
         ),

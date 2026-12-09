@@ -1,36 +1,18 @@
-"""Small, dependency-free helpers for reproducible retrieval experiments.
-
-These helpers are intentionally separate from production retrieval. Nepali
-text is tokenized conservatively: NFC, case folding, and Unicode letter/mark/
-number runs. No stop words or stemming are applied, so names and rare literary
-terms remain available to lexical matching.
-"""
+"""Metrics and experimental ranking helpers for NepRAG retrieval."""
 
 from __future__ import annotations
 
 import math
 import re
 import unicodedata
-from collections import Counter
-from dataclasses import dataclass
 from typing import Hashable, Sequence
 
-
-def nepali_lexical_tokens(text: str) -> list[str]:
-    """Split text into conservative Unicode word/number tokens."""
-    normalized = unicodedata.normalize("NFC", text).casefold()
-    tokens: list[str] = []
-    current: list[str] = []
-    for char in normalized:
-        category = unicodedata.category(char)
-        if category[0] in {"L", "N"} or (category[0] == "M" and current):
-            current.append(char)
-        elif current:
-            tokens.append("".join(current))
-            current.clear()
-    if current:
-        tokens.append("".join(current))
-    return tokens
+from neprag.sparse_retrieval import (
+    BM25Hit,
+    NepaliBM25,
+    nepali_lexical_tokens,
+    reciprocal_rank_fusion,
+)
 
 
 def validate_query_rewrite(
@@ -73,97 +55,6 @@ def validate_query_rewrite(
         "numbers_preserved": preserves_numbers,
         "expected_answer_leaked": leaks_answer,
     }
-
-
-@dataclass(frozen=True)
-class BM25Hit:
-    index: int
-    score: float
-
-
-class NepaliBM25:
-    """A simple Okapi BM25 index over an immutable passage snapshot."""
-
-    def __init__(
-        self,
-        passages: Sequence[str],
-        *,
-        k1: float = 1.5,
-        b: float = 0.75,
-    ) -> None:
-        if not math.isfinite(k1) or k1 <= 0:
-            raise ValueError("k1 must be finite and positive")
-        if not math.isfinite(b) or not 0 <= b <= 1:
-            raise ValueError("b must be finite and in [0, 1]")
-        self.k1 = k1
-        self.b = b
-        self.passages = tuple(passages)
-        self.tokens = tuple(Counter(nepali_lexical_tokens(text)) for text in passages)
-        self.lengths = tuple(sum(counts.values()) for counts in self.tokens)
-        self.average_length = sum(self.lengths) / len(self.lengths) if self.lengths else 0.0
-        document_frequency: Counter[str] = Counter()
-        for counts in self.tokens:
-            document_frequency.update(counts.keys())
-        self.idf = {
-            term: math.log1p((len(self.tokens) - frequency + 0.5) / (frequency + 0.5))
-            for term, frequency in document_frequency.items()
-        }
-
-    def search(self, query: str, *, limit: int | None = None) -> list[BM25Hit]:
-        """Return positive-scoring passages in descending BM25 order."""
-        query_terms = set(nepali_lexical_tokens(query))
-        if not query_terms or not self.tokens:
-            return []
-        hits: list[BM25Hit] = []
-        for index, frequencies in enumerate(self.tokens):
-            score = 0.0
-            length_factor = (
-                1.0 - self.b + self.b * self.lengths[index] / self.average_length
-                if self.average_length
-                else 1.0
-            )
-            for term in query_terms:
-                frequency = frequencies.get(term, 0)
-                if not frequency:
-                    continue
-                score += self.idf.get(term, 0.0) * (
-                    frequency * (self.k1 + 1.0)
-                    / (frequency + self.k1 * length_factor)
-                )
-            if score > 0.0:
-                hits.append(BM25Hit(index=index, score=score))
-        hits.sort(key=lambda hit: (-hit.score, hit.index))
-        return hits if limit is None else hits[: max(0, limit)]
-
-
-def reciprocal_rank_fusion(
-    rankings: Sequence[Sequence[Hashable]],
-    *,
-    weights: Sequence[float] | None = None,
-    rank_constant: int = 60,
-) -> list[tuple[Hashable, float]]:
-    """Fuse ranked IDs without adding scores from incompatible retrievers."""
-    if rank_constant < 1:
-        raise ValueError("rank_constant must be positive")
-    if weights is None:
-        weights = [1.0] * len(rankings)
-    if len(weights) != len(rankings):
-        raise ValueError("weights and rankings must have the same length")
-    if any(not math.isfinite(weight) or weight < 0 for weight in weights):
-        raise ValueError("weights must be finite and non-negative")
-    scores: dict[Hashable, float] = {}
-    first_seen: dict[Hashable, int] = {}
-    sequence = 0
-    for ranking, weight in zip(rankings, weights):
-        seen: set[Hashable] = set()
-        for rank, item in enumerate(ranking, start=1):
-            if item in seen:
-                continue
-            seen.add(item)
-            scores[item] = scores.get(item, 0.0) + weight / (rank_constant + rank)
-            first_seen.setdefault(item, sequence)
-            sequence += 1
-    return sorted(scores.items(), key=lambda pair: (-pair[1], first_seen[pair[0]]))
 
 
 def distribution_based_score_fusion(

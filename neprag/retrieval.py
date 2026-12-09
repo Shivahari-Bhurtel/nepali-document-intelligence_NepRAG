@@ -15,6 +15,7 @@ from qdrant_client import QdrantClient, models
 
 from neprag.qdrant_store import QdrantConfig
 from neprag.corpus import SUPPORTED_BOOK_DOCUMENT_IDS, SUPPORTED_BOOK_FILENAMES
+from neprag.sparse_retrieval import SparseRetrievalIndex
 from neprag.text_preprocessing import preprocess_text
 
 
@@ -99,7 +100,8 @@ def rerank_by_lexical_overlap(
             )
             for term in terms
         )
-        return result.score + weight * matched / len(terms), result.score
+        base_score = result.score if result.score is not None else 0.0
+        return base_score + weight * matched / len(terms), base_score
 
     return sorted(results, key=adjusted, reverse=True)
 
@@ -117,7 +119,7 @@ class RetrievalResult:
     extraction_quality: str | None
     review_required: bool | None
     quality_flags: list[str]
-    score: float
+    score: float | None
     metadata: dict[str, Any]
     point_id: str
 
@@ -266,3 +268,136 @@ def semantic_search(
             )
         )
     return results
+
+
+def build_sparse_retrieval_index(
+    client: QdrantClient,
+    config: QdrantConfig | None = None,
+) -> SparseRetrievalIndex:
+    """Build a reusable BM25 index from active-corpus Qdrant payloads.
+
+    The index contains only point IDs and text, not vectors. It is a startup
+    snapshot; sparse hits are read back from Qdrant before use so deleted points
+    cannot leak into context.
+    """
+    settings = config or QdrantConfig()
+    query_filter = models.Filter(
+        must=[
+            models.FieldCondition(
+                key="metadata.document_id",
+                match=models.MatchAny(any=sorted(SUPPORTED_BOOK_DOCUMENT_IDS)),
+            ),
+            models.FieldCondition(
+                key="metadata.source_filename",
+                match=models.MatchAny(any=sorted(SUPPORTED_BOOK_FILENAMES)),
+            ),
+        ]
+    )
+    point_ids: list[str] = []
+    passages: list[str] = []
+    offset: Any = None
+    while True:
+        points, offset = client.scroll(
+            collection_name=settings.collection_name,
+            scroll_filter=query_filter,
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        for point in points:
+            payload = point.payload or {}
+            text = payload.get("page_content")
+            if isinstance(text, str) and text.strip():
+                point_ids.append(str(point.id))
+                passages.append(text)
+        if offset is None:
+            break
+    return SparseRetrievalIndex(point_ids, passages)
+
+
+def sparse_search(
+    query: str,
+    client: QdrantClient,
+    sparse_index: SparseRetrievalIndex,
+    *,
+    top_k: int = 10,
+    source: str | None = None,
+    page_number_hint: int | None = None,
+    config: QdrantConfig | None = None,
+    timings: dict[str, float] | None = None,
+) -> list[RetrievalResult]:
+    """Search cached BM25 and verify candidate payloads against live Qdrant."""
+    normalized_query = preprocess_text(query)
+    if not normalized_query:
+        raise ValueError("query must contain non-whitespace text")
+    if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    if source is not None and not source.strip():
+        raise ValueError("source filter must not be empty")
+
+    started = perf_counter()
+    hits = sparse_index.search(normalized_query, limit=top_k)
+    if timings is not None:
+        timings["bm25_search_seconds"] = perf_counter() - started
+    if not hits:
+        return []
+
+    settings = config or QdrantConfig()
+    read_started = perf_counter()
+    records = client.retrieve(
+        collection_name=settings.collection_name,
+        ids=[hit.point_id for hit in hits],
+        with_payload=True,
+        with_vectors=False,
+    )
+    if timings is not None:
+        timings["bm25_point_read_seconds"] = perf_counter() - read_started
+    by_id = {str(record.id): record for record in records}
+    results: list[RetrievalResult] = []
+    for hit in hits:
+        point = by_id.get(hit.point_id)
+        if point is None:
+            continue
+        payload = point.payload or {}
+        metadata = deepcopy(payload.get("metadata") or {})
+        filename = metadata.get("source_filename")
+        document_id = metadata.get("document_id")
+        if filename not in SUPPORTED_BOOK_FILENAMES or document_id not in SUPPORTED_BOOK_DOCUMENT_IDS:
+            continue
+        if source is not None and metadata.get("source") != source:
+            continue
+        if page_number_hint is not None and not _matches_page_hint(metadata, page_number_hint):
+            continue
+        metadata["_retrieval_sparse_score"] = hit.score
+        metadata["_retrieval_sparse_rank"] = hit.rank
+        results.append(
+            RetrievalResult(
+                page_content=str(payload.get("page_content", "")),
+                source=metadata.get("source"),
+                page=metadata.get("page"),
+                printed_page=metadata.get("printed_page"),
+                chunk_index=metadata.get("chunk_index"),
+                extraction_method=metadata.get("extraction_method"),
+                extraction_quality=metadata.get("extraction_quality"),
+                review_required=metadata.get("review_required"),
+                quality_flags=list(metadata.get("quality_flags") or []),
+                score=None,
+                metadata=metadata,
+                point_id=hit.point_id,
+            )
+        )
+    return results
+
+
+def _matches_page_hint(metadata: dict[str, Any], page_number_hint: int) -> bool:
+    """Match requested physical or printed page, including adjacent pages."""
+    candidate_pages = set(range(max(1, page_number_hint - 1), page_number_hint + 2))
+    physical = metadata.get("page")
+    if isinstance(physical, int) and physical in candidate_pages:
+        return True
+    printed = metadata.get("printed_page")
+    if printed is None:
+        return False
+    normalized = str(printed).translate(_DEVANAGARI_DIGITS)
+    return normalized.isdigit() and int(normalized) in candidate_pages

@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.evaluate_retrieval import load_dataset, metrics_from_ranks
+from evals.scripts.evaluate_retrieval import load_dataset, metrics_from_ranks
 
 
 class RetrievalEvaluationMetricsTests(unittest.TestCase):
@@ -49,6 +49,7 @@ from neprag.retrieval_evaluation import (
     reciprocal_rank_fusion,
     validate_query_rewrite,
 )
+from neprag.sparse_retrieval import SparseRetrievalIndex
 
 
 class NepaliLexicalRetrievalTests(unittest.TestCase):
@@ -61,6 +62,20 @@ class NepaliLexicalRetrievalTests(unittest.TestCase):
             nepali_lexical_tokens("é नेपाली"),
             nepali_lexical_tokens("e\u0301 नेपाली"),
         )
+
+    def test_sparse_index_maps_hits_to_deterministic_point_ids_and_normalizes_ocr(self) -> None:
+        index = SparseRetrievalIndex(
+            ["p23", "p26"],
+            ["एक मैहनापछि मदन पुगे ह्लासाको नजीक।", "छ मैहना भयो खसम हजूर!"],
+        )
+        hits = index.search("मदन हलासाको नजिक पुगेपछि कति महिना बित्यो", limit=2)
+        self.assertIn("p23", {hit.point_id for hit in hits})
+        self.assertEqual(nepali_lexical_tokens("मैहनापछि"), ["महिना"])
+        self.assertEqual(nepali_lexical_tokens("महिनापछि"), ["महिना"])
+
+    def test_sparse_search_does_not_match_only_generic_question_words(self) -> None:
+        index = NepaliBM25(["चम्पाको कथामा पात्रहरूले घरपरिवारको विषयमा कुरा गरे।"])
+        self.assertEqual(index.search("२०२४ ओलम्पिक कहाँ आयोजना भयो?"), [])
 
     def test_bm25_retrieves_rare_name_and_exact_number(self) -> None:
         index = NepaliBM25(

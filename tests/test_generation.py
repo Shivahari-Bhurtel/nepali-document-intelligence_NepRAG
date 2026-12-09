@@ -432,6 +432,201 @@ class GenerationTests(unittest.TestCase):
 
         self.assertTrue(_claim_supported("मुना आफूलाई एक्लो छोडेर [1]", context))
 
+    def test_munamadan_duration_paraphrase_is_supported_and_keeps_both_citations(self) -> None:
+        passages = [
+            RetrievalResult(
+                page_content="एक मैहनापछि मदन पुगे ह्लासाको नजीक।",
+                source="/library/munamadan.pdf", page=23, printed_page="२३",
+                chunk_index=35, extraction_method="ocr", extraction_quality=None,
+                review_required=True, quality_flags=[], score=None,
+                metadata={"source_filename": "munamadan.pdf", "page": 23, "chunk_index": 35},
+                point_id="munamadan-p23-c35",
+            ),
+            RetrievalResult(
+                page_content=(
+                    "छ मैहना भयो खसम हजूर! गएको ह्लासामा, बिर्स्यो पो क्यार? "
+                    "यसरी छोडी गएको देखी दिल दुख्छ मलाई। मुनाको गाला आगोको ज्वाला भयो।"
+                ),
+                source="/library/munamadan.pdf", page=26, printed_page="२६",
+                chunk_index=40, extraction_method="ocr", extraction_quality=None,
+                review_required=True, quality_flags=[], score=None,
+                metadata={"source_filename": "munamadan.pdf", "page": 26, "chunk_index": 40},
+                point_id="munamadan-p26-c40",
+            ),
+        ]
+        context = build_context(passages)
+        paraphrase = (
+            "मदन ह्लासाको नजिक पुग्दा एक मैहनापछि पुगेका थिए [1]। "
+            "मुना आफ्नो पर्खाइबारे चिन्ता गर्दै ‘छ मैहना भयो खसम हजूर’ भन्छिन् [2]।"
+        )
+        client, _ = self._client(paraphrase)
+        result = generate_answer(
+            "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?",
+            context,
+            client=client,
+        )
+        self.assertEqual(result.answer, paraphrase)
+        self.assertEqual([reference.physical_page for reference in result.citations_used], [23, 26])
+
+    def test_unsupported_munamadan_duration_answer_recovers_both_exact_evidence_lines(self) -> None:
+        passages = [
+            RetrievalResult(
+                page_content="एक मैहनापछि मदन पुगे ह्लासाको नजीक |",
+                source="/library/munamadan.pdf", page=23, printed_page="२३",
+                chunk_index=35, extraction_method="ocr", extraction_quality=None,
+                review_required=True, quality_flags=[], score=None,
+                metadata={"source_filename": "munamadan.pdf", "page": 23, "chunk_index": 35},
+                point_id="munamadan-p23-c35",
+            ),
+            RetrievalResult(
+                page_content=(
+                    "छ मैहना भयो खसम हजूर ! गएको ह्लासामा, बिर्स्यो पो क्यार ?\n"
+                    "यसरी छोडी गएको देखी दिल दुख्छ मलाई।"
+                ),
+                source="/library/munamadan.pdf", page=26, printed_page="२६",
+                chunk_index=40, extraction_method="ocr", extraction_quality=None,
+                review_required=True, quality_flags=[], score=None,
+                metadata={"source_filename": "munamadan.pdf", "page": 26, "chunk_index": 40},
+                point_id="munamadan-p26-c40",
+            ),
+        ]
+        question = (
+            "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि "
+            "मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?"
+        )
+        client, _ = self._client(
+            "मदन दश वर्षपछि पुगे र मुना दुई वर्षपछि चिन्तित भइन् [1] [2]।"
+        )
+
+        result = generate_answer(question, build_context(passages), client=client)
+
+        self.assertIn("एक मैहनापछि मदन पुगे ह्लासाको नजीक", result.answer)
+        self.assertIn("छ मैहना भयो खसम हजूर", result.answer)
+        self.assertNotIn("प्रकृतिदेवी", result.answer)
+        self.assertEqual([reference.physical_page for reference in result.citations_used], [23, 26])
+        self.assertTrue(result.response_metadata["answer_recovered_from_multipart_source_quotes"])
+
+    def test_unsupported_dedication_recipient_recovers_vocative_and_offering_from_evidence(self) -> None:
+        source = RetrievalResult(
+            page_content=(
+                "समर्पण\n"
+                "हे मेरा भाइ ! हे मेरा बहिनी ! पहाड शहरमा,\n"
+                "यो यौटा मेरो भक्तिको माला चढाएँ चरणमा ।\n"
+                "अरु ता मैले के गर्न सक्थेँ?, अपढ-अज्ञानी,"
+            ),
+            source="/library/munamadan.pdf", page=6, printed_page=None,
+            chunk_index=5, extraction_method="ocr", extraction_quality=None,
+            review_required=True, quality_flags=[], score=None,
+            metadata={"source_filename": "munamadan.pdf", "page": 6, "chunk_index": 5},
+            point_id="munamadan-p6-c5",
+        )
+        question = "‘समर्पण’ खण्डमा कविले आफ्नो भक्तिको माला कसलाई चढाएको बताउँछन्?"
+        client, _ = self._client("कविले आफ्नो भक्तिको माला श्रीमतीलाई चढाएका हुन् [1]।")
+
+        result = generate_answer(question, build_context([source]), client=client)
+
+        self.assertIn("हे मेरा भाइ ! हे मेरा बहिनी !", result.answer)
+        self.assertIn("भक्तिको माला चढाएँ चरणमा", result.answer)
+        self.assertEqual([reference.physical_page for reference in result.citations_used], [6])
+        self.assertTrue(result.response_metadata["answer_recovered_from_recipient_source_quote"])
+
+    def test_model_abstentions_recover_only_when_selected_munamadan_evidence_is_present(self) -> None:
+        cases = [
+            (
+                "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?",
+                [
+                    RetrievalResult(
+                        "एक मैहनापछि मदन पुगे ह्लासाको नजीक |",
+                        "/library/munamadan.pdf", 23, "२३", 35, "ocr", None,
+                        True, [], None,
+                        {"source_filename": "munamadan.pdf", "page": 23, "chunk_index": 35},
+                        "munamadan-p23-c35",
+                    ),
+                    RetrievalResult(
+                        "छ मैहना भयो खसम हजूर ! गएको ह्लासामा, बिर्स्यो पो क्यार ?",
+                        "/library/munamadan.pdf", 26, "२६", 40, "ocr", None,
+                        True, [], None,
+                        {"source_filename": "munamadan.pdf", "page": 26, "chunk_index": 40},
+                        "munamadan-p26-c40",
+                    ),
+                ],
+                [23, 26],
+                "answer_recovered_from_multipart_source_quotes",
+                ("एक मैहनापछि", "छ मैहना भयो"),
+            ),
+            (
+                "मदन भोट जान लाग्दा मुना उनलाई नछाडी जान किन अनुरोध गर्छिन्?",
+                [
+                    RetrievalResult(
+                        "नछाडी जानोस् हे मेरा प्राण! अकेली मलाई,\n"
+                        "मनको वनमा ननिभ्ने गरी विरह जलाई।",
+                        "/library/munamadan.pdf", 11, "११", 14, "ocr", None,
+                        True, [], None,
+                        {"source_filename": "munamadan.pdf", "page": 11, "chunk_index": 14},
+                        "munamadan-p11-c14",
+                    )
+                ],
+                [11],
+                "answer_recovered_from_causal_evidence_quote",
+                ("अकेली मलाई", "विरह जलाई"),
+            ),
+            (
+                "‘समर्पण’ खण्डमा कविले आफ्नो भक्तिको माला कसलाई चढाएको बताउँछन्?",
+                [
+                    RetrievalResult(
+                        "समर्पण\nहे मेरा भाइ ! हे मेरा बहिनी ! पहाड शहरमा,\n"
+                        "यो यौटा मेरो भक्तिको माला चढाएँ चरणमा ।",
+                        "/library/munamadan.pdf", 6, None, 5, "ocr", None,
+                        True, [], None,
+                        {"source_filename": "munamadan.pdf", "page": 6, "chunk_index": 5},
+                        "munamadan-p6-c5",
+                    )
+                ],
+                [6],
+                "answer_recovered_from_recipient_source_quote",
+                ("हे मेरा भाइ", "भक्तिको माला चढाएँ"),
+            ),
+        ]
+        abstention = "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।"
+        for question, passages, pages, recovery_key, phrases in cases:
+            with self.subTest(question=question):
+                client, _ = self._client(abstention)
+                result = generate_answer(question, build_context(passages), client=client)
+                self.assertNotIn("पर्याप्त जानकारी छैन", result.answer)
+                self.assertTrue(all(phrase in result.answer for phrase in phrases))
+                self.assertEqual(
+                    [reference.physical_page for reference in result.citations_used],
+                    pages,
+                )
+                self.assertTrue(result.response_metadata[recovery_key])
+                self.assertTrue(result.response_metadata["answer_recovered_after_model_abstention"])
+
+        client, _ = self._client(abstention)
+        still_abstains = generate_answer(
+            "‘समर्पण’ खण्डमा कविले आफ्नो भक्तिको माला कसलाई चढाएको बताउँछन्?",
+            built_context(),
+            client=client,
+        )
+        self.assertIn("पर्याप्त जानकारी छैन", still_abstains.answer)
+
+    def test_waiting_paraphrase_support_does_not_excuse_unsupported_quantity(self) -> None:
+        context = build_context([
+            RetrievalResult(
+                page_content=(
+                    "छ मैहना भयो खसम हजूर! गएको ह्लासामा, बिर्स्यो पो क्यार? "
+                    "यसरी छोडी गएको देखी दिल दुख्छ मलाई। मुनाको गाला आगोको ज्वाला भयो।"
+                ),
+                source="/library/munamadan.pdf", page=26, printed_page="२६",
+                chunk_index=40, extraction_method="ocr", extraction_quality=None,
+                review_required=True, quality_flags=[], score=None,
+                metadata={"source_filename": "munamadan.pdf", "page": 26, "chunk_index": 40},
+                point_id="munamadan-p26-c40",
+            )
+        ])
+        self.assertFalse(
+            _claim_supported("मुना २० वर्षदेखि पर्खिरहेकी छन् [1]।", context)
+        )
+
     def test_unsupported_causal_paraphrase_recovers_verbatim_cited_evidence(self) -> None:
         source = RetrievalResult(
             page_content=(
@@ -455,6 +650,7 @@ class GenerationTests(unittest.TestCase):
         )
 
         self.assertIn("अकेली मलाई", result.answer)
+        self.assertIn("नछाडी जानोस्", result.answer)
         self.assertIn("ननिभ्ने गरी विरह जलाई", result.answer)
         self.assertNotIn("ननिष्ने", result.answer)
         self.assertEqual([reference.physical_page for reference in result.citations_used], [11])

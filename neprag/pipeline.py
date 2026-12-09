@@ -57,8 +57,10 @@ from neprag.retrieval import (
     extract_page_number_hint,
     rerank_by_lexical_overlap,
     semantic_search,
+    sparse_search,
     split_multi_part_query,
 )
+from neprag.sparse_retrieval import SparseRetrievalIndex, nepali_lexical_tokens, reciprocal_rank_fusion
 from neprag.text_preprocessing import preprocess_documents
 
 
@@ -74,6 +76,7 @@ def _compact_retrieved_context(
     results: list[RetrievalResult],
     *,
     page_number_hint: int | None = None,
+    clause_rankings: list[list[RetrievalResult]] | None = None,
 ) -> list[RetrievalResult]:
     """Pass only question-relevant paragraphs to generation when clear matches exist.
 
@@ -96,6 +99,21 @@ def _compact_retrieved_context(
         ]
     if not question_terms:
         return results
+
+    clauses = split_multi_part_query(question)
+    if clauses and clause_rankings and len(clause_rankings) == len(clauses):
+        # Keep evidence coverage for every independent information request.
+        # Dense-only global ordering allowed one salient clause to crowd out
+        # the other clause's evidence in the final context.
+        selected: list[RetrievalResult] = []
+        for clause, candidates in zip(clauses, clause_rankings):
+            candidate = _select_clause_evidence(clause, candidates)
+            if candidate is not None and all(
+                existing.point_id != candidate.point_id for existing in selected
+            ):
+                selected.append(candidate)
+        if len(selected) == len(clauses):
+            return selected
 
     author_question = bool(
         re.search(r"(?:लेखक|रचयिता|कवि|लेखेका|कसले लेख|author|writer|who wrote)", question, re.IGNORECASE)
@@ -347,6 +365,83 @@ def _compact_retrieved_context(
 
     passage_limit = 2 if needs_multiple_passages else 1
     return compacted[:passage_limit]
+
+
+_NEPALI_NUMBER_WORDS = (
+    "शून्य", "एक", "दुई", "तीन", "चार", "पाँच", "पाच", "छ", "सात", "आठ",
+    "नौ", "दश", "दस", "एघार", "बाह्र", "तेह्र", "चौध", "पन्ध्र", "सोह्र",
+    "सत्र", "अठार", "उन्नाइस", "बीस", "बाइस", "तेइस", "चौबीस", "पच्चीस",
+    "तीस", "चालीस", "पचास", "सय", "हजार",
+)
+_TIME_UNIT_ALIASES = {
+    "महिना": ("महिना", "मैहना", "month"),
+    "दिन": ("दिन", "day"),
+    "वर्ष": ("वर्ष", "साल", "year"),
+    "घण्टा": ("घण्टा", "घण्ट", "घण्टे", "घण्टाभर", "hour"),
+}
+
+
+def _select_clause_evidence(
+    clause: str, candidates: list[RetrievalResult]
+) -> RetrievalResult | None:
+    """Select the best clause hit, favoring explicit quantities when asked.
+
+    The feature bonuses reward passage text that actually contains a numeric
+    quantity and a requested unit (including reviewed OCR spellings). This
+    leaves all source text intact and supports questions like "कति महिनापछि".
+    """
+    if not candidates:
+        return None
+    query_tokens = set(nepali_lexical_tokens(clause))
+    requested_units = [
+        aliases
+        for unit, aliases in _TIME_UNIT_ALIASES.items()
+        if unit in clause or any(alias in clause.casefold() for alias in aliases)
+    ]
+    asks_quantity = "कति" in clause or bool(re.search(r"\bhow many\b|\bhow much\b", clause, re.I))
+    asks_duration = any(term in clause for term in ("समय", "अवधि", "कति दिन", "कति महिना", "कति वर्ष"))
+    if asks_duration and not requested_units:
+        requested_units = list(_TIME_UNIT_ALIASES.values())
+    relation_anchors = {
+        token
+        for token in nepali_lexical_tokens(clause)
+        if token in {"गएको", "गए", "गएपछि", "गएर", "पुगे", "पुग्दा", "पुगेर"}
+    }
+    number_words = set(_NEPALI_NUMBER_WORDS)
+
+    def rank_key(result: RetrievalResult) -> tuple[float, int, float]:
+        passage_tokens = set(nepali_lexical_tokens(result.page_content))
+        matched_terms = len(query_tokens & passage_tokens)
+        has_number = bool(re.search(r"[०-९0-9]+", result.page_content)) or bool(
+            number_words & set(nepali_lexical_tokens(result.page_content))
+        )
+        matched_unit = any(
+            any(alias in result.page_content.casefold() for alias in aliases)
+            for aliases in requested_units
+        )
+        quantity_match = int(asks_quantity and has_number and (matched_unit or not requested_units))
+        relation_match = int(bool(relation_anchors & passage_tokens))
+        # Fusion ranks are comparable only after RRF; raw cosine and BM25
+        # scores are intentionally not added to one another.
+        fusion = result.metadata.get("_retrieval_fusion_score", 0.0)
+        try:
+            fusion_score = float(fusion)
+        except (TypeError, ValueError):
+            fusion_score = 0.0
+        sparse = result.metadata.get("_retrieval_sparse_score", 0.0)
+        try:
+            sparse_score = float(sparse)
+        except (TypeError, ValueError):
+            sparse_score = 0.0
+        # Exact clause-term coverage is primary, then query-type evidence,
+        # then rank-fusion consensus and sparse score as a tie-breaker.
+        return (
+            matched_terms + 2.0 * quantity_match + 3.0 * relation_match,
+            matched_terms,
+            fusion_score + sparse_score * 1e-4,
+        )
+
+    return max(candidates, key=rank_key)
 EMBEDDING_CACHE_VERSION = 1
 
 
@@ -408,10 +503,12 @@ def _search_question_and_clauses(
     page_number_hint: int | None,
     config: QdrantConfig,
     timings: dict[str, float],
-) -> tuple[list[RetrievalResult], int]:
+    sparse_index: SparseRetrievalIndex | None = None,
+) -> tuple[list[RetrievalResult], int, list[list[RetrievalResult]]]:
     """Search the original question and independent clauses, merging point IDs."""
     queries = (question, *split_multi_part_query(question))
     merged: dict[str, RetrievalResult] = {}
+    per_query: list[list[RetrievalResult]] = []
     for query in queries:
         stage_timings: dict[str, float] = {}
         results = semantic_search(
@@ -427,14 +524,63 @@ def _search_question_and_clauses(
         )
         for name, duration in stage_timings.items():
             timings[name] = timings.get(name, 0.0) + duration
-        for result in results:
+        sparse_results: list[RetrievalResult] = []
+        if sparse_index is not None:
+            sparse_timings: dict[str, float] = {}
+            sparse_results = sparse_search(
+                query,
+                client,
+                sparse_index,
+                top_k=max(20, top_k * 2),
+                source=source,
+                page_number_hint=page_number_hint,
+                config=config,
+                timings=sparse_timings,
+            )
+            for name, duration in sparse_timings.items():
+                timings[name] = timings.get(name, 0.0) + duration
+
+        if sparse_index is None:
+            query_results = results
+        else:
+            by_id = {result.point_id: result for result in (*results, *sparse_results)}
+            fused = reciprocal_rank_fusion(
+                [
+                    [result.point_id for result in results],
+                    [result.point_id for result in sparse_results],
+                ],
+                weights=(0.25, 0.75),
+            )
+            query_results = []
+            for point_id, fusion_score in fused:
+                result = by_id[point_id]
+                metadata = dict(result.metadata)
+                metadata["_retrieval_fusion_score"] = fusion_score
+                query_results.append(replace(result, metadata=metadata))
+        per_query.append(query_results)
+        for result in query_results:
             key = result.point_id or (
                 f"{result.source}\x00{result.page}\x00{result.chunk_index}\x00{result.page_content}"
             )
             previous = merged.get(key)
-            if previous is None or result.score > previous.score:
+            result_fusion = result.metadata.get("_retrieval_fusion_score")
+            previous_fusion = previous.metadata.get("_retrieval_fusion_score") if previous else None
+            if previous is None or (
+                result_fusion is not None
+                and (previous_fusion is None or result_fusion > previous_fusion)
+            ) or (result_fusion is None and previous_fusion is None and (result.score or 0) > (previous.score or 0)):
                 merged[key] = result
-    return sorted(merged.values(), key=lambda result: result.score, reverse=True), len(queries)
+    if sparse_index is None:
+        ordered = sorted(merged.values(), key=lambda result: result.score or 0.0, reverse=True)
+    else:
+        fused_queries = reciprocal_rank_fusion(
+            [[result.point_id for result in ranking] for ranking in per_query],
+        )
+        ordered = [merged[point_id] for point_id, _ in fused_queries if point_id in merged]
+    # Full-question list is useful for ordinary questions; each clause list is
+    # retained separately so context selection can cover every requested fact.
+    clause_rankings = per_query[1:] if len(per_query) > 1 else []
+    return ordered, len(queries), clause_rankings
 
 
 @dataclass(frozen=True)
@@ -1056,6 +1202,7 @@ def answer_question(
     embedding_config: EmbeddingConfig | None = None,
     qdrant_config: QdrantConfig | None = None,
     generation_config: GenerationConfig | None = None,
+    sparse_index: SparseRetrievalIndex | None = None,
     top_k: int = 10,
     minimum_retrieval_score: float | None = None,
     lexical_rerank_weight: float | None = None,
@@ -1095,7 +1242,7 @@ def answer_question(
     try:
         if client is None:
             client = open_qdrant(store_settings)
-        retrieved, query_count = _search_question_and_clauses(
+        retrieved, query_count, clause_rankings = _search_question_and_clauses(
             question,
             client,
             model,
@@ -1105,19 +1252,36 @@ def answer_question(
             page_number_hint=page_number_hint,
             config=store_settings,
             timings=timings,
+            sparse_index=sparse_index,
         )
         correction_started = perf_counter()
-        retrieved = apply_retrieval_corrections(
-            retrieved,
-            load_ocr_corrections(),
-        )
+        corrections = load_ocr_corrections()
+        retrieved = apply_retrieval_corrections(retrieved, corrections)
+        clause_rankings = [
+            apply_retrieval_corrections(ranking, corrections)
+            for ranking in clause_rankings
+        ]
         timings["ocr_correction_seconds"] = perf_counter() - correction_started
         reranking_started = perf_counter()
-        retrieved = rerank_by_lexical_overlap(
-            question,
-            retrieved,
-            weight=lexical_rerank_weight,
-        )
+        if sparse_index is None:
+            retrieved = rerank_by_lexical_overlap(
+                question,
+                retrieved,
+                weight=lexical_rerank_weight,
+            )
+        else:
+            # Keep RRF as the primary order; lexical overlap only breaks ties.
+            retrieved = sorted(
+                retrieved,
+                key=lambda result: (
+                    float(result.metadata.get("_retrieval_fusion_score", 0.0)),
+                    len(
+                        set(_lexical_terms(question))
+                        & set(_lexical_terms(result.page_content))
+                    ),
+                ),
+                reverse=True,
+            )
         timings["lexical_reranking_seconds"] = perf_counter() - reranking_started
         context_started = perf_counter()
         model_context_budget = generation_settings.context_char_budget(question)
@@ -1134,6 +1298,7 @@ def answer_question(
                 question,
                 retrieved,
                 page_number_hint=page_number_hint,
+                clause_rankings=clause_rankings,
             ),
             max_chars=context_limit,
             duplicate_similarity_threshold=duplicate_similarity_threshold,

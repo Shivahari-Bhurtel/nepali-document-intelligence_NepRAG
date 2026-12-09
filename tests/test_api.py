@@ -78,6 +78,7 @@ class ApiTests(unittest.TestCase):
             ),
             patch("neprag.api.load_embedding_model", return_value=object()) as load_embedding,
             patch("neprag.api.open_qdrant", return_value=Mock()) as open_store,
+            patch("neprag.api.build_sparse_retrieval_index", return_value=object()) as build_sparse,
         ):
             resources = _load_resources()
 
@@ -88,6 +89,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(resources.qdrant_config.vector_size, EMBEDDING_DIMENSION)
         self.assertEqual(resources.qdrant_config.embedding_model, resources.embedding_config.model_name)
         open_store.assert_called_once_with(resources.qdrant_config)
+        build_sparse.assert_called_once_with(open_store.return_value, resources.qdrant_config)
 
     def test_health_reports_local_generation_server_availability(self) -> None:
         class FakeResponse:

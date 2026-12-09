@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from scripts.run_qa_benchmark import (
+from evals.scripts.run_qa_benchmark import (
     _load_dataset,
     _citations_match_sources,
     _percentile,
@@ -13,7 +13,7 @@ from scripts.run_qa_benchmark import (
 )
 
 
-_DATASET = Path(__file__).resolve().parents[1] / "evals" / "nepali_qa.jsonl"
+_DATASET = Path(__file__).resolve().parents[1] / "evals" / "datasets" / "nepali_qa.jsonl"
 
 
 class BenchmarkHelperTests(unittest.TestCase):

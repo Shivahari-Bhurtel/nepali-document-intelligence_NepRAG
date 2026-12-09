@@ -66,7 +66,12 @@ def correction(**overrides: object) -> OCRCorrection:
 
 class OCRCorrectionTests(unittest.TestCase):
     def test_loads_manifest_records(self) -> None:
-        path = Path(__file__).resolve().parents[1] / "data" / "ocr_corrections.jsonl"
+        path = (
+            Path(__file__).resolve().parents[1]
+            / "data"
+            / "corrections"
+            / "ocr_corrections.jsonl"
+        )
         records = load_ocr_corrections(path)
         self.assertEqual(len(records), 3)
         self.assertEqual(records[0].physical_page, 10)

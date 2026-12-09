@@ -2,7 +2,7 @@
 
 NepRAG is a locally run Nepali book question-answering application for Munamadan, Champa, and Shakuntala. It retrieves passages from those three fixed books and asks a local Nepali-capable language model to answer from them with source and physical-page references. Document contents stay on the local machine.
 
-The application uses the pre-indexed three-book corpus and a React interface. Retrieval and answer quality still depend on OCR quality and model behavior; generated answers should be checked against their cited passages.
+The current local checkout uses a pre-indexed three-book corpus and a React interface. Source PDFs, model weights, Qdrant storage, and the ingestion cache are excluded from Git; a fresh clone needs locally supplied books and a populated collection. Retrieval and answer quality still depend on OCR quality and model behavior; check generated answers against their cited passages.
 
 ## Features
 
@@ -13,8 +13,8 @@ The application uses the pre-indexed three-book corpus and a React interface. Re
 - Split each page into tokenizer-measured chunks using the embedding model tokenizer.
 - Embed documents and questions with `premmm/nepali-embedder-v1`.
 - Store normalized 768-dimensional vectors in a persistent local Qdrant collection.
-- Retrieve by vector similarity and rerank candidates using a small lexical-overlap signal.
-- Apply three audited, hash- and page-scoped OCR text corrections to retrieved context; stored PDFs, extraction cache, and indexed vectors are not rewritten by this correction overlay.
+- Retrieve with dense vector search and an in-memory Nepali BM25 index, fuse candidates with reciprocal rank fusion, and preserve clause coverage for multi-part questions.
+- Apply three audited, hash- and page-scoped OCR text corrections from `data/corrections/ocr_corrections.jsonl` during ingestion and to retrieved context when needed.
 - Build bounded, deduplicated context with citation references; validate returned citation markers and apply a lightweight evidence-support check with abstention behavior.
 - Generate locally using `gemma4:e4b` through Ollama and LangChain's `ChatOllama` integration.
 - Show citations and source-page references in the React interface; users can open a source PDF and navigate to its physical page when that PDF is available to the frontend.
@@ -35,11 +35,13 @@ flowchart LR
     Embed --> Qdrant[(Local Qdrant, 768D)]
     Question[User question] --> NormalizeQ[Same text normalization]
     NormalizeQ --> Embed
-    Embed --> Retrieve[Qdrant semantic retrieval]
-    Qdrant --> Retrieve
-    Retrieve --> Corrections[Hash/page-scoped OCR correction overlay]
-    Corrections --> Rerank[Lexical overlap reranking]
-    Rerank --> Context[Bounded context and citation IDs]
+    Embed --> Dense[Dense Qdrant search]
+    Qdrant --> Dense
+    Question --> Sparse[Nepali BM25 search]
+    Dense --> Fusion[Dense + sparse RRF; clause-aware retrieval]
+    Sparse --> Fusion
+    Fusion --> Corrections[Hash/page-scoped OCR corrections]
+    Corrections --> Context[Bounded context and citation IDs]
     Context --> LLM[Gemma 4 E4B via local Ollama]
     LLM --> Validate[Citation and evidence checks / abstention]
     Validate --> UI[FastAPI response and React UI]
@@ -48,17 +50,17 @@ flowchart LR
 ### Component responsibilities
 
 - **PDF extraction and OCR:** `neprag/pdf_loader.py` reads physical pages with PyMuPDF. It profiles native text and runs `tesseract` with Nepali and English language data for pages selected for OCR. OCR and suspicious extraction are marked for review; physical page numbers are one-based.
-- **OCR correction overlay:** `neprag/ocr_corrections.py` loads the small JSONL correction manifest. During question answering it applies exact corrections only when source filename, PDF SHA-256, physical page, and original text match. The correction overlay changes retrieved context for that request; it does not rewrite the source PDF, extraction cache, or Qdrant payload.
+- **OCR corrections:** `neprag/ocr_corrections.py` loads `data/corrections/ocr_corrections.jsonl`. Corrections are exact and scoped by source filename, PDF SHA-256, physical page, and original text. Ingestion applies them before preprocessing and chunking; query-time correction handles any still-matching retrieved text. Neither path changes the source PDF.
 - **Preprocessing and chunking:** `neprag/text_preprocessing.py` performs Unicode NFC normalization and whitespace cleanup. `neprag/chunking.py` uses the loaded embedding tokenizer, keeps chunks within the configured token budget, favors paragraph/sentence boundaries, and never joins separate PDF pages.
 - **Embedding and vector storage:** `neprag/embedding.py` wraps the fixed Hugging Face/Sentence Transformers model with LangChain's `HuggingFaceEmbeddings`. It uses CUDA when available (or CPU fallback in `auto` mode), normalized 768-dimensional vectors, and a 256-token maximum. `neprag/qdrant_store.py` persists vectors locally and isolates the versioned Nepali collection from the legacy BGE-M3 collection.
-- **Retrieval and reranking:** `neprag/retrieval.py` normalizes and embeds the query with the same model, searches Qdrant, applies the configured cosine-score cutoff, then reranks candidates by lexical overlap.
+- **Retrieval and ranking:** `neprag/retrieval.py` uses dense Qdrant search and a cached in-memory index from `neprag/sparse_retrieval.py`. `neprag/pipeline.py` fuses dense and BM25 candidate rankings with RRF, searches clauses for multi-part questions, and applies lexical overlap as a tie-break. The sparse index is built from Qdrant payloads at API startup and should be rebuilt after corpus changes.
 - **Context, generation, and citations:** `neprag/context_builder.py` selects bounded, deduplicated passages and assigns reference IDs. `neprag/generation.py` sends the question and evidence to a cached LangChain `ChatOllama` client. The context character budget is conservatively bounded against the configured Ollama context window. Citation IDs are built from retrieved passages, and a lightweight support check may abstain; it is not a guarantee of factual correctness.
 - **HTTP API and UI:** `neprag/api.py` exposes health, fixed-corpus document listing, PDF retrieval, and chat endpoints. Retrieval and the library are limited to the three approved source files. `frontend/` is a React/TypeScript application built with Vite and PDF.js. Embedded Qdrant starts inside the API process; no separate Qdrant daemon is used.
 - **Ingestion cache:** `neprag/ingestion_cache.py` keeps stage outputs in SQLite. Cache keys incorporate PDF content identity and processing/configuration versions. It does not cache embeddings as a substitute for checking the active collection.
 
 ## Technology stack
 
-- Python, LangChain Core, LangChain Ollama, LangChain Hugging Face, LangChain Qdrant, Sentence Transformers, and Hugging Face Transformers
+- Python, LangChain Core, LangChain Ollama, LangChain Hugging Face, Sentence Transformers, and Hugging Face Transformers
 - FastAPI, Uvicorn, and Pydantic
 - Qdrant local persistent storage and SQLite ingestion cache
 - PyMuPDF and Tesseract OCR (`nep` and `eng` language data)
@@ -119,7 +121,7 @@ npm ci
 cd ..
 ```
 
-Copy the examples only when you do not already have local environment files. Edit the backend `.env` to set the real GGUF path; do not replace an existing `.env`.
+Copy the examples only when you do not already have local environment files. The backend reads environment variables from the shell; it does not automatically load `.env`.
 
 ```bash
 test -e .env || cp .env.example .env
@@ -188,17 +190,25 @@ Open `http://127.0.0.1:5173`. The frontend API base defaults to `http://127.0.0.
 
 ## Use the application
 
-1. Open the frontend and select Munamadan, Champa, or Shakuntala from the book collection. These books are already indexed locally.
+1. Open the frontend and select Munamadan, Champa, or Shakuntala from the book collection. The current working copy has them indexed locally; a fresh clone does not include the PDFs or Qdrant data.
 2. Choose a question in Nepali or English and submit it. The current API handles each question independently; the displayed conversation history is not sent as model context.
 3. Read the answer and any abstention. The model is prompted to ground its answer in retrieved passages, and unsupported or invalid-citation output may be rejected, but answers still require human review.
 4. Select a citation to open the corresponding PDF and navigate to its one-based physical page.
 5. Use the document library to browse the three indexed books.
 
+### Verified Muna Madan demo question
+
+For a reproducible first check, ask:
+
+> मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?
+
+The reviewed evidence is in `munamadan.pdf`, physical pages 23 and 26 (chunk indices 35 and 40). The expected facts are that Madan reached near Halasa after one month and that Muna expresses concern after six months. A prior live `/chat` trace returned those two citations and a grounded Nepali answer; this historical success does not guarantee every run. The opt-in live regression check is `tests/test_live_munamadan_demo.py`.
+
 ## Evaluation
 
 ### Live retrieval
 
-The retained Checkpoint 9B retrieval report is a historical baseline from the earlier four-book, 1,107-point corpus. It evaluated 30 questions from `evals/retrieval_quality_expanded_v2.jsonl` with the then-current score cutoff (`0.25`) and lexical reranker (weight `0.20`). Its metrics are not results for today's three-book, 950-point corpus.
+The Checkpoint 9B retrieval report is a historical baseline from the earlier four-book, 1,107-point corpus. It evaluated 30 questions from [`evals/datasets/archive/retrieval_quality_expanded_v2.jsonl`](evals/datasets/archive/retrieval_quality_expanded_v2.jsonl) with the then-current score cutoff (`0.25`) and lexical reranker (weight `0.20`). Its metrics are not results for today's three-book corpus.
 
 | Metric on 24 answerable questions | Result |
 |---|---:|
@@ -212,25 +222,27 @@ Recall@k is the share of answerable questions with at least one labeled relevant
 
 The report also found 3 of 6 unanswerable questions were fully rejected by the score cutoff; three retained passages were manually judged not to answer their prompts. The test set is small, and source/page matching can overstate exact evidence-text coverage: the report notes 23 of 25 evidence snippets matched their labeled chunks. These retrieval metrics are not answer accuracy.
 
+The later 73-question Phase 3 experiment evaluated dense, BM25, hybrid ranking, and final context coverage on a three-book snapshot. Integrated hybrid retrieval achieved Recall@10 of 0.736, but all labeled evidence survived context selection for only 0.434 of answerable questions. It is documented in [`evals/reports/phase3_completion_report.md`](evals/reports/phase3_completion_report.md); per-question results are in [`evals/results/retrieval/phase3_hybrid_pipeline_results.json`](evals/results/retrieval/phase3_hybrid_pipeline_results.json).
+
 ### Live answer quality
 
-The Gemma 4 live smoke sample is saved at [`evals/generation/gemma4_e4b_live_sample_report.md`](evals/generation/gemma4_e4b_live_sample_report.md), with raw responses in [`evals/generation/gemma4_e4b_live_sample.json`](evals/generation/gemma4_e4b_live_sample.json). It sent five sequential questions through the actual FastAPI `/chat` endpoint. Three of four answerable questions had their expected source/page/chunk in the assembled context and citations; the multi-part Munamadan question failed retrieval and abstained. The unanswerable question abstained correctly. Mean end-to-end latency was about 1.25 seconds. This small sample is diagnostic, not a general accuracy estimate.
+The Gemma 4 live smoke sample is saved at [`evals/reports/generation/gemma4_e4b_live_sample_report.md`](evals/reports/generation/gemma4_e4b_live_sample_report.md), with raw responses in [`evals/results/generation/gemma4_e4b_live_sample.json`](evals/results/generation/gemma4_e4b_live_sample.json). It sent five sequential questions through the actual FastAPI `/chat` endpoint. Three of four answerable questions had their expected source/page/chunk in the assembled context and citations; the multi-part Munamadan question failed in that earlier run. The unanswerable question abstained correctly. Mean end-to-end latency was about 1.25 seconds. A later Phase 3 live check answered that known multi-part question with citations to physical pages 23 and 26 in 7.2 seconds; both results are retained separately. These small samples are diagnostic, not general accuracy estimates.
 
 The Checkpoint 12 release brief reports a later answer-quality run with **3/10 answerable questions fully supported, 7/10 answerable questions abstained, 2/2 unanswerable questions correctly abstained, and accurate returned citations**. The brief names `evals/checkpoint9b_phase6_quality_report.md` as the supporting artifact, but that report is absent from this checkout, so those later-run figures cannot be independently checked against per-question records here. They are attributed to the release brief, not to a fresh run in this checkpoint.
 
-The available [`evals/checkpoint9b_live_rag_report.md`](evals/checkpoint9b_live_rag_report.md) documents a different, earlier Phase 5 attempt: its first request timed out after about 120.28 seconds, no answer/citation was returned, and the other 11 questions were not run. That failed run has no calculable answer or citation accuracy and must not be combined with the later summary above. See also the sampled [`evals/checkpoint8_ocr_ground_truth_audit.md`](evals/checkpoint8_ocr_ground_truth_audit.md) and live integration [`docs/checkpoint11_integration_test_report.md`](docs/checkpoint11_integration_test_report.md).
+The available [`evals/reports/archive/checkpoint9b_live_rag_report.md`](evals/reports/archive/checkpoint9b_live_rag_report.md) documents a different, earlier Phase 5 attempt: its first request timed out after about 120.28 seconds, no answer/citation was returned, and the other 11 questions were not run. That failed run has no calculable answer or citation accuracy and must not be combined with the later summary above. See also the sampled [`evals/reports/archive/checkpoint8_ocr_ground_truth_audit.md`](evals/reports/archive/checkpoint8_ocr_ground_truth_audit.md) and live integration [`docs/archive/checkpoint11_integration_test_report.md`](docs/archive/checkpoint11_integration_test_report.md).
 
 ## Limitations
 
 - The historical NepaliGPT generation reports describe an older provider/model integration and are not Gemma 4 measurements. The Gemma 4 smoke sample is too small to establish general answer quality or latency.
 - The lightweight citation and evidence checks reduce some unsupported output but do not prove every claim is correct.
-- The retained retrieval baseline covers only 30 questions from the earlier four-book corpus; it does not measure the current three-book collection. The Gemma live sample has only five questions.
-- Production retrieval still misses some multi-part evidence. The current dense search and lexical reranking do not use the BM25/RRF experiments as a production hybrid retriever.
+- The 30-question retrieval baseline covers an earlier four-book corpus. The later 73-question Phase 3 experiment covers the three-book snapshot but is still a small evaluation; the 112-question v3 benchmark has not been run end to end.
+- Production hybrid retrieval still misses evidence: in Phase 3, all labeled passages survived context selection for 43.4% of answerable questions, and 18 of 20 unanswerable questions received some context. One successful Muna Madan example does not establish broad reliability.
 - OCR quality varies by page. Only sampled pages and a small set of corrections were reviewed; other transcription errors may remain.
 - The browser-level citation click and actual PDF page-scroll behavior were not fully verified in Checkpoint 11. Rendering and the one-based navigation path were checked, but no interactive browser test was available.
-- Checkpoint 11's targeted API unit test blocked during Starlette/AnyIO `TestClient` portal startup before reaching its route. Its live HTTP checks and other focused tests are reported separately in `docs/checkpoint11_integration_test_report.md`.
+- The latest recorded API unittest run had two failures: one unsupported-route status expectation and one inconsistent delete fixture. The other API tests passed; verify the suite before claiming an all-green build. Historical Checkpoint 11 results are in `docs/archive/checkpoint11_integration_test_report.md`.
 - Local use requires the Ollama model, Tesseract language data, and suitable CPU/RAM. Ollama's actual hardware placement and inference latency depend on installed drivers and available VRAM.
-- The corpus is pre-indexed; multi-turn chat history is not sent to the model as context.
+- The local corpus is pre-indexed; this repository has no PDF-upload endpoint or documented one-command index rebuild yet. Multi-turn chat history is not sent to the model as context.
 
 ## Future improvements
 
@@ -254,4 +266,4 @@ source .venv/bin/activate
 python -m unittest tests.test_generation tests.test_retrieval tests.test_ocr_corrections tests.test_embedding tests.test_qdrant_store tests.test_ingestion_cache tests.test_chunking.ChunkingUnitTests tests.test_context_builder -v
 ```
 
-The repository uses Python's standard `unittest`. The complete discovery command is `python -m unittest discover -s tests -v`, but it includes integration tests that may require local PDFs and Tesseract language data. The API `TestClient` test also blocked during AnyIO portal startup in the documented Python 3.14 environment; see [`docs/checkpoint11_integration_test_report.md`](docs/checkpoint11_integration_test_report.md). See [`docs/final_project_release_report.md`](docs/final_project_release_report.md) for the release audit and exact validation performed for this documentation checkpoint.
+The repository uses Python's standard `unittest`. The complete discovery command is `python -m unittest discover -s tests -v`, but it includes integration tests that may require local PDFs and Tesseract language data. The last recorded API suite had two failures; see the preserved [`docs/archive/checkpoint11_integration_test_report.md`](docs/archive/checkpoint11_integration_test_report.md) for older integration findings and [`docs/archive/final_project_release_report.md`](docs/archive/final_project_release_report.md) for the historical release audit.

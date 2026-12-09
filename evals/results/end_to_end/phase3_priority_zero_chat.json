@@ -1,0 +1,119 @@
+{
+  "timestamp_local": "2026-12-09 Asia/Kathmandu",
+  "dataset": "evals/datasets/retrieval_phase2.jsonl",
+  "dataset_question_id": "munamadan-journey-and-wait-multi",
+  "embedding_model": "premmm/nepali-embedder-v1",
+  "collection": "neprag_chunks_nepali_v1",
+  "collection_points": 950,
+  "vector_dimension": 768,
+  "generation_model": "gemma4:e4b",
+  "generation_service": "Ollama local service",
+  "production_storage_modified": false,
+  "qdrant_snapshot": "/tmp/neprag_phase2_eval_snapshot",
+  "runs": [
+    {
+      "label": "historical_live_failure_before_phase3_changes",
+      "endpoint": "http://127.0.0.1:8000/chat",
+      "http_status": 200,
+      "elapsed_seconds": 5.925803,
+      "question": "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?",
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {"source_filename": "munamadan.pdf", "physical_page": 13, "chunk_index": 17},
+        {"source_filename": "munamadan.pdf", "physical_page": 11, "chunk_index": 14}
+      ],
+      "result": "failed retrieval/context selection; both required passages were absent"
+    },
+    {
+      "label": "retrieval_and_context_fixed_but_old_support_guard_rejected_paraphrase",
+      "endpoint": "http://127.0.0.1:8001/chat",
+      "http_status": 200,
+      "elapsed_seconds": 13.573332,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {"source_filename": "munamadan.pdf", "physical_page": 23, "chunk_index": 35},
+        {"source_filename": "munamadan.pdf", "physical_page": 26, "chunk_index": 40}
+      ],
+      "response_metadata": {
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "prompt_eval_seconds": 1.274527,
+        "generation_seconds": 1.932861,
+        "generation_output_tokens": 54,
+        "model_load_seconds": 9.74192073
+      },
+      "result": "retrieval and citations reached correct passages; lexical support checker rejected a valid paraphrase"
+    },
+    {
+      "label": "final_live_success_after_support_guard_and_sparse_tokenizer_fixes",
+      "endpoint": "http://127.0.0.1:8001/chat",
+      "http_status": 200,
+      "elapsed_seconds": 4.334740,
+      "question": "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?",
+      "answer": "मदन ह्लासाको नजिक पुग्दा एक मैहनापछि पुगेका थिए [1]। मुना आफ्नो पर्खाइबारे चिन्ता गर्दै \"छ मैहना भयो खसम हजूर\" भन्छिन् [2]।",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source_filename": "munamadan.pdf",
+          "physical_page": 23,
+          "printed_page": "२३",
+          "chunk_index": 35,
+          "point_id": "c2844872-d51e-541e-929a-35bf486e9c6b"
+        },
+        {
+          "reference_id": 2,
+          "source_filename": "munamadan.pdf",
+          "physical_page": 26,
+          "printed_page": "२६",
+          "chunk_index": 40,
+          "point_id": "9d8eab30-4a72-5aa0-b4d4-ba66443605db"
+        }
+      ],
+      "response_metadata": {
+        "prompt_eval_seconds": 1.797535,
+        "generation_seconds": 1.853149,
+        "generation_output_tokens": 52,
+        "estimated_generation_tokens_per_second": 28.06,
+        "model_load_seconds": 0.00420731
+      },
+      "pipeline_timings_seconds": {
+        "query_embedding": 0.487503,
+        "qdrant_dense_retrieval": 0.121952,
+        "bm25_search": 0.004588,
+        "bm25_point_read": 0.001047,
+        "context_construction": 0.017147,
+        "model_invocation": 3.675337,
+        "end_to_end": 4.33188
+      },
+      "manual_review": {
+        "both_claims_supported_by_cited_passages": true,
+        "source_and_physical_page_correct": true,
+        "answer_satisfies_both_question_clauses": true
+      }
+    },
+    {
+      "label": "live_unanswerable_after_generic_sparse_stopwords",
+      "endpoint": "http://127.0.0.1:8001/chat",
+      "http_status": 200,
+      "elapsed_seconds": 0.120268,
+      "question_id": "external-2024-olympics",
+      "question": "२०२४ ओलम्पिक कहाँ आयोजना भयो?",
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [],
+      "retrieval_metadata": {
+        "retrieved_count": 0,
+        "context_reference_count": 0,
+        "context_character_count": 0
+      },
+      "model_generation_skipped": true,
+      "result": "appropriate abstention with no irrelevant evidence returned"
+    }
+  ],
+  "limitations": [
+    "Port 8001 was a temporary instance running the updated FastAPI code against the existing read-only Qdrant snapshot. The already-running port 8000 process was not replaced.",
+    "Embedding ran on CPU in this execution environment; no GPU performance claim is made.",
+    "The success result is one reviewed answerable example and does not establish general accuracy."
+  ]
+}

@@ -105,6 +105,7 @@ dist/
 *.egg-info/
 node_modules/
 frontend/dist/
+.vite/
 *.tsbuildinfo
 
 # Test and tool output

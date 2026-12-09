@@ -1,0 +1,379 @@
+{
+  "run_type": "live_rag_timeout_attempt",
+  "status": "blocked_incomplete_live_validation",
+  "started_at": "2026-12-08T18:35:10.045365+05:45",
+  "recorded_at": "2026-12-08T18:39:46.991753+05:45",
+  "evaluation_dataset": "evals/datasets/retrieval_questions_v2.jsonl",
+  "evaluation_dataset_sha256": "4201490f947d081ed28b2a01c74fd9ecf46d5aca28509cdf0c2662809a5ffc61",
+  "collection": "neprag_chunks_nepali_v1",
+  "preflight_observed": {
+    "active_collection_points": 1107,
+    "active_collection_dimensions": 768,
+    "legacy_collection_points": 153,
+    "legacy_collection_dimensions": 1024,
+    "source_documents_reported_by_documents_endpoint": [
+      {
+        "source": "champa_print.pdf",
+        "chunks": 151,
+        "indexed_pages": 55
+      },
+      {
+        "source": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+        "chunks": 701,
+        "indexed_pages": 376
+      },
+      {
+        "source": "sahityaras-aananda-sataka.pdf",
+        "chunks": 24,
+        "indexed_pages": 24
+      },
+      {
+        "source": "sahityaras-prithviraj-chauhan.pdf",
+        "chunks": 231,
+        "indexed_pages": 231
+      }
+    ],
+    "embedding_model": "premmm/nepali-embedder-v1",
+    "embedding_device": "CUDA (cuda:0) at preflight; later nvidia-smi could not communicate with driver",
+    "llama_model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+    "llama_base_url": "http://127.0.0.1:9931/v1",
+    "api_health_before_chat": "HTTP 200; generation_status=available",
+    "documents_endpoint_before_chat": "HTTP 200; four PDFs listed"
+  },
+  "live_run": {
+    "requests_attempted": 1,
+    "requests_with_answers": 0,
+    "requests_failed": 1,
+    "requests_not_run": 11,
+    "first_request_id": "champa-grandfather",
+    "first_request_http_status": 504,
+    "first_request_error": "{\"detail\":\"Answer generation timed out.\"}",
+    "api_reported_generation_timeout_seconds": 120.0,
+    "api_logged_total_question_answering_seconds": 120.28100753699982,
+    "post_failure_connectivity": {
+      "api_127_0_0_1_8000": "connection refused",
+      "llama_cpp_127_0_0_1_9931": "connection refused",
+      "llama_server_process_visible": false,
+      "nvidia_smi": "failed: could not communicate with NVIDIA driver"
+    },
+    "retrieval_or_answer_data_returned": false
+  },
+  "quality_metrics": {
+    "answer_success_rate": null,
+    "citation_accuracy": null,
+    "correct_abstention_rate": null,
+    "reason": "No answer or citation was returned by the live endpoint; these metrics cannot be computed."
+  },
+  "questions": [
+    {
+      "question_id": "champa-grandfather",
+      "question": "हजुरबुबाले खेल्न भनेपछि चम्पाले के गरिन्?",
+      "answerable": true,
+      "expected_answer": "उफ्रँदै र नाच्दै बाहिर निस्किन्",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 10,
+          "chunk_index": 18,
+          "evidence": "तब चम्पा उफ्रँदै, नाच्दै कोठाबाट बाहिर निस्किन्"
+        }
+      ],
+      "status": "failed_generation_timeout",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": 120.281,
+      "http_status": 504,
+      "error": "{\"detail\":\"Answer generation timed out.\"}"
+    },
+    {
+      "question_id": "champa-wedding-night",
+      "question": "विवाहको रात चम्पालाई निद्रा लाग्यो?",
+      "answerable": true,
+      "expected_answer": "लागेन",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 24,
+          "chunk_index": 60,
+          "evidence": "रातभरि दुलहीलाई निद्रा लागेन"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "champa-letter-time",
+      "question": "चम्पाले रामकान्तको पत्र कति दिनपछि फेला पारिन्?",
+      "answerable": true,
+      "expected_answer": "पाँचौँ दिनमा",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 45,
+          "chunk_index": 119,
+          "evidence": "चम्पाले पाँचौं दिनका दिन आफूलाई लेखिएको पत्र फेला पारिन्"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "shak-author",
+      "question": "शाकुन्तल महाकाव्यका लेखक को हुन्?",
+      "answerable": true,
+      "expected_answer": "लक्ष्मीप्रसाद देवकोटा",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 2,
+          "chunk_index": 1,
+          "evidence": "लक्ष्मीप्रसाद देवकोटा"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "shakuntala-dream-setting",
+      "question": "शकुन्तला सपनामा कहाँ थिइन्?",
+      "answerable": true,
+      "expected_answer": "वनमा परीसँग",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "chunk_index": 158,
+          "evidence": "सपनामा वनमा परीसँग"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "shak-gautami",
+      "question": "गौतमिले शकुन्तलालाई के नगर्नु भनेकी छन्?",
+      "answerable": true,
+      "expected_answer": "गिजिएर नबस्नु",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 227,
+          "chunk_index": 417,
+          "evidence": "टट्टा नगर्नु गिजिएर नबस्नु नानी"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "ananda-opening-image",
+      "question": "आनन्द-शतकको पहिलो पदमा संसारले के लपेट्छ?",
+      "answerable": true,
+      "expected_answer": "दुःख नाना",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "लपेटिन्छ संसारले दुःख नाना"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "ananda-multi-section",
+      "question": "आनन्द-शतकले संसारको दुःख र शान्तिको चित्र कसरी प्रस्तुत गर्छ?",
+      "answerable": true,
+      "expected_answer": "संसारलाई दुःखले बेरिएको र अँध्यारो सडकमा शान्तिको शीतल ज्वाला रहेको चित्र दिन्छ।",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "लपेटिन्छ संसारले दुःख नाना"
+        },
+        {
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 15,
+          "chunk_index": 14,
+          "evidence": "एक भट्टीमा शान्तिको शीतल ज्वाला"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "prithviraj-title",
+      "question": "पृथ्वीराज चौहान कविताको शीर्षक के हो?",
+      "answerable": true,
+      "expected_answer": "पृथ्वीराज चौहान",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "पृथ्वीराज चौहान"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "prithviraj-addressee",
+      "question": "पृथ्वीराज चौहान काव्यमा कविले कसलाई सम्बोधन गरेका छन्?",
+      "answerable": true,
+      "expected_answer": "भाइ बहिनी",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "लिएर पढौं हे भाइ बहिनी"
+        }
+      ],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "noanswer-champa-university",
+      "question": "चम्पाले कुन विश्वविद्यालयबाट स्नातक गरेकी थिइन्?",
+      "answerable": false,
+      "expected_answer": null,
+      "expected_evidence": [],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    },
+    {
+      "question_id": "external-2024-olympics",
+      "question": "२०२४ ओलम्पिक कहाँ आयोजना भयो?",
+      "answerable": false,
+      "expected_answer": null,
+      "expected_evidence": [],
+      "status": "not_run_service_unavailable",
+      "answer": null,
+      "retrieved_passages": [],
+      "citation_ids": [],
+      "citations": [],
+      "answer_supported": null,
+      "answer_correct": null,
+      "abstention_appropriate": null,
+      "classification": "blocked_no_response",
+      "latency_seconds": null,
+      "http_status": null,
+      "error": "API and llama.cpp endpoints refused connections after the first request timeout."
+    }
+  ],
+  "data_safety": {
+    "qdrant_writes_or_deletes": 0,
+    "reingestion_performed": false,
+    "pdfs_or_ocr_manifest_modified": false,
+    "generation_or_embedding_model_changed": false
+  }
+}

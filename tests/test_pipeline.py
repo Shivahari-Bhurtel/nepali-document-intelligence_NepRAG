@@ -129,6 +129,41 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(excerpt.page, source.page)
         self.assertEqual(excerpt.metadata, source.metadata)
 
+    def test_clause_context_keeps_distinct_munamadan_evidence_for_both_parts(self) -> None:
+        first = sample_retrieval()
+        first = replace(
+            first,
+            page_content="एक मैहनापछि मदन पुगे ह्लासाको नजीक।",
+            page=23,
+            chunk_index=35,
+            point_id="munamadan-p23-c35",
+            metadata={**first.metadata, "page": 23, "chunk_index": 35},
+        )
+        second = replace(
+            first,
+            page_content="छ मैहना भयो खसम हजूर! गएको ह्लासामा, बिर्स्यो पो क्यार?",
+            page=26,
+            chunk_index=40,
+            point_id="munamadan-p26-c40",
+            metadata={**first.metadata, "page": 26, "chunk_index": 40},
+        )
+        distractor = replace(
+            first,
+            page_content="मदन र मुना एकअर्कालाई सम्झन्छन्।",
+            page=11,
+            chunk_index=14,
+            point_id="munamadan-p11-c14",
+            metadata={**first.metadata, "page": 11, "chunk_index": 14},
+        )
+        question = "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?"
+        selected = _compact_retrieved_context(
+            question,
+            [distractor, first, second],
+            clause_rankings=[[first, distractor], [distractor, second, first]],
+        )
+        self.assertEqual([item.point_id for item in selected], [first.point_id, second.point_id])
+        self.assertEqual([item.page for item in selected], [23, 26])
+
     def test_query_context_keeps_full_passage_without_lexical_match(self) -> None:
         source = sample_retrieval()
         self.assertEqual(
@@ -573,7 +608,7 @@ class PipelineTests(unittest.TestCase):
             return [first] if len(query_calls) < 3 else [second, first]
 
         with patch("neprag.pipeline.semantic_search", side_effect=search):
-            results, query_count = _search_question_and_clauses(
+            results, query_count, clause_rankings = _search_question_and_clauses(
                 "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मुना कति महिनापछि चिन्ता गर्छिन्?",
                 Mock(),
                 Mock(),
@@ -586,6 +621,7 @@ class PipelineTests(unittest.TestCase):
             )
 
         self.assertEqual(query_count, 3)
+        self.assertEqual(len(clause_rankings), 2)
         self.assertEqual(len(query_calls), 3)
         self.assertEqual({result.point_id for result in results}, {first.point_id, second.point_id})
         self.assertEqual(timings["query_embedding_seconds"], 0.03)

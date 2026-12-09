@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.validate_dataset import validate_file, validate_records
+from evals.scripts.validate_dataset import validate_file, validate_records
 
 
 def answerable_v3(question_id: str = "q-1", question: str = "चम्पा कहाँ गइन्?") -> dict:

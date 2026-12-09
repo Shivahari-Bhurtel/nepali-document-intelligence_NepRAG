@@ -19,7 +19,10 @@ from neprag.retrieval import RetrievalResult
 
 
 DEFAULT_CORRECTIONS_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "ocr_corrections.jsonl"
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "corrections"
+    / "ocr_corrections.jsonl"
 )
 
 
