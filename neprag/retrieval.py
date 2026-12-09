@@ -14,6 +14,7 @@ from langchain_core.embeddings import Embeddings
 from qdrant_client import QdrantClient, models
 
 from neprag.qdrant_store import QdrantConfig
+from neprag.corpus import SUPPORTED_BOOK_DOCUMENT_IDS, SUPPORTED_BOOK_FILENAMES
 from neprag.text_preprocessing import preprocess_text
 
 
@@ -25,6 +26,23 @@ _QUERY_STOPWORDS = {
     "the", "and", "for", "with", "from", "was", "were", "are", "is", "what",
     "where", "when", "which", "who", "about", "tell",
 }
+_PAGE_HINT_PATTERN = re.compile(
+    r"(?:पृष्ठ|पाना|page|pg\.?)\s*(?:नं\.?|no\.?)?\s*[:#-]?\s*([0-9०-९]+)",
+    re.IGNORECASE,
+)
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def extract_page_number_hint(query: str) -> int | None:
+    """Return an explicitly mentioned page number, accepting Nepali digits."""
+    match = _PAGE_HINT_PATTERN.search(preprocess_text(query))
+    if match is None:
+        return None
+    try:
+        page_number = int(match.group(1).translate(_DEVANAGARI_DIGITS))
+    except ValueError:
+        return None
+    return page_number if page_number > 0 else None
 
 
 def _lexical_terms(text: str) -> list[str]:
@@ -33,6 +51,28 @@ def _lexical_terms(text: str) -> list[str]:
         for token in _LEXICAL_WORD_PATTERN.findall(unicodedata.normalize("NFC", text))
         if token.casefold() not in _QUERY_STOPWORDS
     ]
+
+
+def split_multi_part_query(query: str) -> tuple[str, ...]:
+    """Return independent clauses from explicitly multi-part questions.
+
+    This deterministic decomposition is limited to punctuation or clear
+    conjunction boundaries. It keeps the original question intact for the
+    primary search and generation prompt; callers use these clauses only as
+    additional retrieval queries.
+    """
+    normalized = preprocess_text(query)
+    parts = re.split(r"\s*[,;]\s*|\s+(?:र|तथा|and)\s+", normalized, flags=re.IGNORECASE)
+    cleaned = [
+        re.sub(r"^(?:र|तथा|and)\s+", "", part.strip(" \t\r\n?？।॥:;,-"), flags=re.IGNORECASE)
+        for part in parts
+        if part.strip()
+    ]
+    if len(cleaned) < 2 or len(cleaned) > 3:
+        return ()
+    if any(len(_lexical_terms(part)) < 2 for part in cleaned):
+        return ()
+    return tuple(cleaned)
 
 
 def rerank_by_lexical_overlap(
@@ -90,6 +130,7 @@ def semantic_search(
     top_k: int = 5,
     minimum_score: float | None = None,
     source: str | None = None,
+    page_number_hint: int | None = None,
     config: QdrantConfig | None = None,
     timings: dict[str, float] | None = None,
 ) -> list[RetrievalResult]:
@@ -115,6 +156,12 @@ def semantic_search(
         raise ValueError("minimum_score must be a finite cosine score in [-1, 1]")
     if source is not None and not source.strip():
         raise ValueError("source filter must not be empty")
+    if page_number_hint is not None and (
+        not isinstance(page_number_hint, int)
+        or isinstance(page_number_hint, bool)
+        or page_number_hint < 1
+    ):
+        raise ValueError("page_number_hint must be a positive integer")
 
     settings = config or QdrantConfig()
     embedding_started = perf_counter()
@@ -130,15 +177,57 @@ def semantic_search(
     if any(not math.isfinite(value) for value in vector):
         raise ValueError("Query embedding must contain only finite values")
 
-    query_filter = None
-    if source is not None:
-        query_filter = models.Filter(
-            must=[
-                models.FieldCondition(
-                    key="metadata.source", match=models.MatchValue(value=source)
-                )
-            ]
+    # Hard corpus boundary: legacy or unrelated indexed PDFs can never enter
+    # application context, even if they remain in storage during cleanup.
+    query_must = [
+        models.FieldCondition(
+            key="metadata.document_id",
+            match=models.MatchAny(any=sorted(SUPPORTED_BOOK_DOCUMENT_IDS)),
+        ),
+        models.FieldCondition(
+            key="metadata.source_filename",
+            match=models.MatchAny(any=sorted(SUPPORTED_BOOK_FILENAMES)),
         )
+    ]
+    if source is not None:
+        query_must.append(
+            models.FieldCondition(
+                key="metadata.source", match=models.MatchValue(value=source)
+            )
+        )
+    query_filter = None
+    if page_number_hint is not None:
+        # A question about a printed page often refers to a paragraph that
+        # continues across the page break. Include the requested page and its
+        # immediate neighbors in both physical and printed-page numbering.
+        candidate_pages = range(max(1, page_number_hint - 1), page_number_hint + 2)
+        page_conditions = []
+        for candidate_page in candidate_pages:
+            devanagari_page = str(candidate_page).translate(
+                str.maketrans("0123456789", "०१२३४५६७८९")
+            )
+            page_conditions.extend(
+                [
+                    models.FieldCondition(
+                        key="metadata.page",
+                        match=models.MatchValue(value=candidate_page),
+                    ),
+                    models.FieldCondition(
+                        key="metadata.printed_page",
+                        match=models.MatchValue(value=str(candidate_page)),
+                    ),
+                    models.FieldCondition(
+                        key="metadata.printed_page",
+                        match=models.MatchValue(value=devanagari_page),
+                    ),
+                ]
+            )
+        query_filter = models.Filter(
+            must=query_must or None,
+            should=page_conditions,
+        )
+    elif query_must:
+        query_filter = models.Filter(must=query_must)
 
     retrieval_started = perf_counter()
     try:

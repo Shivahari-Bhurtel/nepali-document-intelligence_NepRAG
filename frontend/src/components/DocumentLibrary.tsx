@@ -1,16 +1,14 @@
-import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   ExternalLink,
   FileText,
-  FolderUp,
   RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
-import type { IndexedDocument, UploadTask } from "../types";
+import type { IndexedDocument } from "../types";
 import { getDocumentKey } from "../types";
-import { DocumentUpload } from "./DocumentUpload";
 
 const NEPALI_DIGITS = "०१२३४५६७८९";
 
@@ -23,13 +21,8 @@ interface DocumentLibraryProps {
   loading: boolean;
   error: string;
   cachedDocKeys: Set<string>;
-  tasks: UploadTask[];
   onRefresh: () => void;
-  onStartUpload: (files: File[]) => void;
-  onRetryTask: (taskId: string) => void;
-  onDismissTask: (taskId: string) => void;
   onOpenDocument: (doc: IndexedDocument) => void;
-  onAttachLocalPdf: (doc: IndexedDocument, file: File) => void;
   onRequestRemoveDocument: (doc: IndexedDocument) => void;
 }
 
@@ -38,19 +31,11 @@ export function DocumentLibrary({
   loading,
   error,
   cachedDocKeys,
-  tasks,
   onRefresh,
-  onStartUpload,
-  onRetryTask,
-  onDismissTask,
   onOpenDocument,
-  onAttachLocalPdf,
   onRequestRemoveDocument,
 }: DocumentLibraryProps) {
   const [filter, setFilter] = useState("");
-  const attachInputId = useId();
-  const attachRef = useRef<HTMLInputElement | null>(null);
-  const targetDocRef = useRef<IndexedDocument | null>(null);
 
   const visibleDocuments = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -62,38 +47,14 @@ export function DocumentLibrary({
     );
   }, [documents, filter]);
 
-  function triggerAttach(doc: IndexedDocument) {
-    targetDocRef.current = doc;
-    attachRef.current?.click();
-  }
-
-  function handleAttachFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    const doc = targetDocRef.current;
-    if (file && doc) {
-      onAttachLocalPdf(doc, file);
-    }
-    targetDocRef.current = null;
-    event.target.value = "";
-  }
-
   return (
     <div className="library-view">
-      <input
-        ref={attachRef}
-        id={attachInputId}
-        type="file"
-        accept="application/pdf,.pdf"
-        className="sr-only"
-        onChange={handleAttachFile}
-      />
-
       <div className="library-container">
         <header className="library-page-header">
           <div>
             <h1 className="library-title">Library (लाइब्रेरी)</h1>
             <p className="library-subtitle">
-              Manage indexed Nepali and English PDFs in your ज्ञानसेतु library.
+              मुनामदन, चम्पा र शकुन्तला महाकाव्यको स्थानीय पुस्तक सङ्ग्रह।
             </p>
           </div>
           <button
@@ -106,15 +67,6 @@ export function DocumentLibrary({
             {loading ? "Refreshing…" : "Refresh"}
           </button>
         </header>
-
-        <DocumentUpload
-          documents={documents}
-          tasks={tasks}
-          onStartUpload={onStartUpload}
-          onRetryTask={onRetryTask}
-          onDismissTask={onDismissTask}
-          compact
-        />
 
         {error && (
           <div className="inline-notice error" role="alert">
@@ -145,7 +97,7 @@ export function DocumentLibrary({
               <FileText size={24} strokeWidth={1.5} className="muted-icon" aria-hidden="true" />
               <p>
                 {documents.length === 0
-                  ? "No documents indexed yet. Upload a PDF above to begin."
+                  ? "पुस्तक सङ्ग्रह उपलब्ध छैन। स्थानीय API र Qdrant जाँच गर्नुहोस्।"
                   : "No documents match your filter."}
               </p>
             </div>
@@ -193,15 +145,7 @@ export function DocumentLibrary({
                               PDF ready
                             </span>
                           ) : (
-                            <button
-                              type="button"
-                              className="status-pill attach"
-                              onClick={() => triggerAttach(doc)}
-                              title="Backend does not expose raw PDF downloads; load local PDF for visual rendering"
-                            >
-                              <FolderUp size={12} aria-hidden="true" />
-                              Load PDF
-                            </button>
+                            <span className="status-pill attach">Open the book to load its preview</span>
                           )}
                         </td>
                         <td>

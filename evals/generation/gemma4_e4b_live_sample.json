@@ -1,0 +1,512 @@
+{
+  "generated_at_utc": "2026-12-09T09:36:52.850541+00:00",
+  "run_type": "small_live_gemma_smoke_sample",
+  "api_url": "http://127.0.0.1:8000",
+  "model_name": "gemma4:e4b",
+  "runtime": "Ollama / LangChain ChatOllama",
+  "dataset": "evals/datasets/retrieval_phase2.jsonl",
+  "evaluation_method": "Sequential actual FastAPI /chat requests; source/page/chunk references compared with reviewed expected evidence; answer quality requires human review.",
+  "counts": {
+    "total": 5,
+    "answerable": 4,
+    "unanswerable": 1,
+    "answerable_expected_passage_retrieved": 3,
+    "answerable_expected_passage_cited": 3
+  },
+  "latency_seconds": {
+    "mean": 1.254103711398784,
+    "median": 1.5001648030010983,
+    "min": 0.05442766200576443,
+    "max": 1.9465376809966983
+  },
+  "results": [
+    {
+      "id": "champa-grandfather",
+      "question": "हजुरबुबाले खेल्न भनेपछि चम्पाले के गरिन्?",
+      "question_class": "answerable",
+      "expected_behavior": "answer",
+      "expected_answer": "उफ्रँदै र नाच्दै बाहिर निस्किन्",
+      "expected_evidence": [
+        {
+          "chunk_index": 18,
+          "document_id": "0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+          "evidence": "तब चम्पा उफ्रँदै, नाच्दै कोठाबाट बाहिर निस्किन्",
+          "passage_id": "cb5d97fe-62fe-5d3f-a5ac-f5098eae5b38",
+          "physical_page": 10,
+          "relevance_grade": 2,
+          "source_filename": "champa_print.pdf",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "answer": "बूढाले \"खेल्न जाक\" भनेपछि चम्पा उफ्रँदै, नाच्दै कोठाबाट बाहिर निस्किन् [1]।",
+      "model_name": "gemma4:e4b",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 10,
+          "printed_page": null,
+          "chunk_index": 18,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_corrected_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "manual_ocr_correction"
+          ],
+          "score": 0.7999398617972269
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 10,
+          "printed_page": null,
+          "chunk_index": 18,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_corrected_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "manual_ocr_correction"
+          ],
+          "score": 0.7999398617972269
+        }
+      ],
+      "expected_evidence_reference_retrieved": true,
+      "expected_evidence_cited": true,
+      "latency_seconds": 1.5001648030010983,
+      "response_metadata": {
+        "model": "gemma4:e4b",
+        "created_at": "2026-12-09T09:36:48.078002958Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1236734338,
+        "load_duration": 648305,
+        "prompt_eval_count": 509,
+        "prompt_eval_duration": 394390000,
+        "eval_count": 36,
+        "eval_duration": 836104000,
+        "logprobs": null,
+        "model_name": "gemma4:e4b",
+        "model_provider": "ollama",
+        "usage_metadata": {
+          "input_tokens": 509,
+          "output_tokens": 36,
+          "total_tokens": 545
+        },
+        "prompt_preparation_seconds": 0.0005728429969167337,
+        "model_invocation_seconds": 1.2424441600014688
+      },
+      "retrieval_metadata": {
+        "top_k": 10,
+        "query_count": 1,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "page_number_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 237,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 0,
+        "scores": [
+          0.7999398617972269,
+          0.7852992337354225,
+          0.7913027034049656,
+          0.7323302971092412,
+          0.7568267257182515,
+          0.75378085176384,
+          0.7480835703021046,
+          0.7436118306032355,
+          0.7362339393183073,
+          0.7523140205963739
+        ]
+      }
+    },
+    {
+      "id": "shakuntala-dream-setting",
+      "question": "शकुन्तला सपनामा कहाँ थिइन्?",
+      "question_class": "answerable",
+      "expected_behavior": "answer",
+      "expected_answer": "वनमा परीसँग",
+      "expected_evidence": [
+        {
+          "chunk_index": 158,
+          "document_id": "e10d8c7667ca64706a2708cbd7820101771181c0c39becdaeda1d7cba1f39e1d",
+          "evidence": "सपनामा वनमा परीसँग",
+          "passage_id": "72913d63-e849-5faa-8b4f-758ede26e186",
+          "physical_page": 89,
+          "relevance_grade": 2,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "answer": "शकुन्तला सपनामा वनमा परीसँग थिइन् [1]।",
+      "model_name": "gemma4:e4b",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "printed_page": null,
+          "chunk_index": 158,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6158868158724222
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "printed_page": null,
+          "chunk_index": 158,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6158868158724222
+        }
+      ],
+      "expected_evidence_reference_retrieved": true,
+      "expected_evidence_cited": true,
+      "latency_seconds": 1.0399349459912628,
+      "response_metadata": {
+        "model": "gemma4:e4b",
+        "created_at": "2026-12-09T09:36:49.117903561Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 986685271,
+        "load_duration": 691248,
+        "prompt_eval_count": 530,
+        "prompt_eval_duration": 405800000,
+        "eval_count": 18,
+        "eval_duration": 574643000,
+        "logprobs": null,
+        "model_name": "gemma4:e4b",
+        "model_provider": "ollama",
+        "usage_metadata": {
+          "input_tokens": 530,
+          "output_tokens": 18,
+          "total_tokens": 548
+        },
+        "prompt_preparation_seconds": 3.6263998481445014e-05,
+        "model_invocation_seconds": 0.98822618999111
+      },
+      "retrieval_metadata": {
+        "top_k": 10,
+        "query_count": 1,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "page_number_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 317,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 0,
+        "scores": [
+          0.6158868158724222,
+          0.5834251410915997,
+          0.62055365439704,
+          0.6098813528409643,
+          0.5929686549375057,
+          0.584446698540375,
+          0.5774069228059816,
+          0.5632566200167919,
+          0.5564791830490887,
+          0.548992861682218
+        ]
+      }
+    },
+    {
+      "id": "munamadan-muna-separation-fear",
+      "question": "मदन भोट जान लाग्दा मुना उनलाई नछाडी जान किन अनुरोध गर्छिन्?",
+      "question_class": "answerable",
+      "expected_behavior": "answer",
+      "expected_answer": "उनी एक्लै पर्ने र विरहले मन पोल्ने डरले।",
+      "expected_evidence": [
+        {
+          "chunk_index": 14,
+          "document_id": "be284cf1cbf67cbea643e3c869ef6d577be2229cb88f1d571ea54bc4e2647393",
+          "evidence": "नछाडी जानोस् हे मेरा प्राण! अकेली मलाई, मनको वनमा ननिभ्ने गरी विरह जलाई।",
+          "passage_id": "2b4bd0cd-b04a-5c76-9592-d5c67a680b47",
+          "physical_page": 11,
+          "relevance_grade": 2,
+          "source_filename": "munamadan.pdf",
+          "verification": "source_visual",
+          "verification_rationale": "मूल PDF को physical page 11 प्रत्यक्ष हेरी मुनाको बिदाइ-संवाद जाँचिएको।"
+        }
+      ],
+      "answer": "“अकेली मलाई, ननिभ्ने गरी विरह जलाई,” [1]",
+      "model_name": "gemma4:e4b",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/munamadan.pdf",
+          "source_filename": "munamadan.pdf",
+          "physical_page": 11,
+          "printed_page": "११",
+          "chunk_index": 14,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.7067360053866605
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/munamadan.pdf",
+          "source_filename": "munamadan.pdf",
+          "physical_page": 11,
+          "printed_page": "११",
+          "chunk_index": 14,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.7067360053866605
+        }
+      ],
+      "expected_evidence_reference_retrieved": true,
+      "expected_evidence_cited": true,
+      "latency_seconds": 1.7294534649990965,
+      "response_metadata": {
+        "model": "gemma4:e4b",
+        "created_at": "2026-12-09T09:36:50.846806752Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1665232528,
+        "load_duration": 816055,
+        "prompt_eval_count": 700,
+        "prompt_eval_duration": 125131000,
+        "eval_count": 41,
+        "eval_duration": 1503530000,
+        "logprobs": null,
+        "model_name": "gemma4:e4b",
+        "model_provider": "ollama",
+        "usage_metadata": {
+          "input_tokens": 700,
+          "output_tokens": 41,
+          "total_tokens": 741
+        },
+        "answer_recovered_from_causal_evidence_quote": true,
+        "prompt_preparation_seconds": 3.979699977207929e-05,
+        "model_invocation_seconds": 1.6669497870025225
+      },
+      "retrieval_metadata": {
+        "top_k": 10,
+        "query_count": 1,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "page_number_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 708,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 0,
+        "scores": [
+          0.7067360053866605,
+          0.6891294164363646,
+          0.6284362178651697,
+          0.6558971229332259,
+          0.6863500752180518,
+          0.6314257916623913,
+          0.651254756529458,
+          0.6633775537409019,
+          0.6224025937553349,
+          0.6227796202919289
+        ]
+      }
+    },
+    {
+      "id": "munamadan-journey-and-wait-multi",
+      "question": "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना आफ्नो पर्खाइबारे चिन्ता गर्छिन्?",
+      "question_class": "answerable",
+      "expected_behavior": "answer",
+      "expected_answer": "मदन एक महिनापछि हलासाको नजिक पुगे; मुना छ महिनापछि आफू बिर्सिइन् कि भनेर चिन्तित भइन्।",
+      "expected_evidence": [
+        {
+          "chunk_index": 35,
+          "document_id": "be284cf1cbf67cbea643e3c869ef6d577be2229cb88f1d571ea54bc4e2647393",
+          "evidence": "एक मैहनापछि मदन पुगे ह्लासाको नजीक।",
+          "passage_id": "c2844872-d51e-541e-929a-35bf486e9c6b",
+          "physical_page": 23,
+          "relevance_grade": 2,
+          "source_filename": "munamadan.pdf",
+          "verification": "source_visual",
+          "verification_rationale": "मूल PDF को physical page 23 मा यात्राको अवधि प्रत्यक्ष जाँचिएको।"
+        },
+        {
+          "chunk_index": 40,
+          "document_id": "be284cf1cbf67cbea643e3c869ef6d577be2229cb88f1d571ea54bc4e2647393",
+          "evidence": "छ महिना भयो खसम हजूर! गएको ह्लासामा, बिर्स्यो पो क्यार?",
+          "passage_id": "9d8eab30-4a72-5aa0-b4d4-ba66443605db",
+          "physical_page": 26,
+          "relevance_grade": 2,
+          "source_filename": "munamadan.pdf",
+          "verification": "source_visual",
+          "verification_rationale": "मूल PDF को physical page 26 मा मुनाको छ महिनापछिको चिन्ता प्रत्यक्ष जाँचिएको।"
+        }
+      ],
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "model_name": "gemma4:e4b",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "data/raw/munamadan.pdf",
+          "source_filename": "munamadan.pdf",
+          "physical_page": 13,
+          "printed_page": "23",
+          "chunk_index": 17,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.6715018406898838
+        },
+        {
+          "reference_id": 2,
+          "source": "data/raw/munamadan.pdf",
+          "source_filename": "munamadan.pdf",
+          "physical_page": 11,
+          "printed_page": "११",
+          "chunk_index": 14,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.651152004195412
+        }
+      ],
+      "expected_evidence_reference_retrieved": false,
+      "expected_evidence_cited": false,
+      "latency_seconds": 1.9465376809966983,
+      "response_metadata": {
+        "model": "gemma4:e4b",
+        "created_at": "2026-12-09T09:36:52.793996658Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1816363917,
+        "load_duration": 641255,
+        "prompt_eval_count": 555,
+        "prompt_eval_duration": 377624000,
+        "eval_count": 57,
+        "eval_duration": 1396981000,
+        "logprobs": null,
+        "model_name": "gemma4:e4b",
+        "model_provider": "ollama",
+        "usage_metadata": {
+          "input_tokens": 555,
+          "output_tokens": 57,
+          "total_tokens": 612
+        },
+        "abstention_reason": "Local model returned a substantive answer without a citation",
+        "unsupported_claim_abstained": true
+      },
+      "retrieval_metadata": {
+        "top_k": 10,
+        "query_count": 3,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "page_number_filter": null,
+        "retrieved_count": 26,
+        "context_reference_count": 2,
+        "context_character_count": 323,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 0,
+        "scores": [
+          0.6715018406898838,
+          0.651152004195412,
+          0.6669441539310885,
+          0.6391622565285734,
+          0.5952802598550775,
+          0.6025613541811163,
+          0.5987930537065657,
+          0.6340144641351588,
+          0.6083743029629869,
+          0.6162546451557636,
+          0.6190753555766044,
+          0.598274765159016,
+          0.569704169195498,
+          0.5791443931938808,
+          0.5381234779814114,
+          0.538866966808228,
+          0.5505722732953382,
+          0.5473466602798658,
+          0.33963671708429233,
+          0.3525259864796427,
+          0.33388565940701587,
+          0.33229638987761684,
+          0.3389659436095971,
+          0.29894823936828796,
+          0.29869508280912965,
+          0.3014953815401343
+        ]
+      }
+    },
+    {
+      "id": "external-2024-olympics",
+      "question": "२०२४ ओलम्पिक कहाँ आयोजना भयो?",
+      "question_class": "unanswerable",
+      "expected_behavior": "abstain",
+      "expected_answer": null,
+      "expected_evidence": [],
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "model_name": "gemma4:e4b",
+      "citations": [],
+      "source_references": [],
+      "expected_evidence_reference_retrieved": false,
+      "expected_evidence_cited": false,
+      "latency_seconds": 0.05442766200576443,
+      "response_metadata": {
+        "empty_context": true
+      },
+      "retrieval_metadata": {
+        "top_k": 10,
+        "query_count": 1,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "page_number_filter": null,
+        "retrieved_count": 0,
+        "context_reference_count": 0,
+        "context_character_count": 0,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 0,
+        "scores": []
+      }
+    }
+  ],
+  "limitations": [
+    "This five-question sample is a diagnostic smoke test, not a representative benchmark.",
+    "The API returns citation metadata but not the final rendered context text; the stored expected passages are ground-truth references, not claims about verbatim model context.",
+    "Answer correctness and citation entailment require human review of each answer and its cited page."
+  ]
+}

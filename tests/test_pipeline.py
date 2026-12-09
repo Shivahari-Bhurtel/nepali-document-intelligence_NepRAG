@@ -5,6 +5,8 @@ from __future__ import annotations
 import tempfile
 import unittest
 import os
+import math
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -17,7 +19,9 @@ from neprag.generation import GenerationConfig, GenerationError, GenerationResul
 from neprag.ingestion_cache import IngestionCache
 from neprag.ocr_corrections import OCRCorrection
 from neprag.pipeline import (
+    _compact_retrieved_context,
     _local_generation_performance_fields,
+    _search_question_and_clauses,
     answer_question,
     ingest_pdf,
 )
@@ -87,7 +91,8 @@ class FakeEmbeddings:
         self.client = SimpleNamespace(tokenizer=FakeTokenizer())
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return [[0.01] * EMBEDDING_DIMENSION for _ in texts]
+        value = 1 / math.sqrt(EMBEDDING_DIMENSION)
+        return [[value] * EMBEDDING_DIMENSION for _ in texts]
 
 
 class PipelineTests(unittest.TestCase):
@@ -98,6 +103,168 @@ class PipelineTests(unittest.TestCase):
         )
         cache_patch.start()
         self.addCleanup(cache_patch.stop)
+
+    def test_query_relevant_context_excerpt_keeps_page_metadata_and_reduces_noise(self) -> None:
+        source = sample_retrieval()
+        source = source.__class__(
+            **{
+                **source.__dict__,
+                "page_content": (
+                    "चम्पाले ठाँट सिँगार गर्थिन्। उनी फिल्मका गाना ऐनाअगाडि गुनगुनाउँथिन्।"
+                    + "\n\n"
+                    + "सासूबुहारीहरूले अरू विषयमा लामो कुराकानी गरे। " * 8
+                ),
+            }
+        )
+
+        excerpt = _compact_retrieved_context(
+            "चम्पाले फिल्मका गाना कहाँ गुनगुनाउँथिन्?", [source]
+        )[0]
+
+        self.assertIn("फिल्मका गाना ऐनाअगाडि गुनगुनाउँथिन्", excerpt.page_content)
+        self.assertNotIn("सासूबुहारीहरूले अरू विषयमा", excerpt.page_content)
+        self.assertLess(len(excerpt.page_content), len(source.page_content) * 0.75)
+        self.assertEqual(excerpt.point_id, source.point_id)
+        self.assertEqual(excerpt.source, source.source)
+        self.assertEqual(excerpt.page, source.page)
+        self.assertEqual(excerpt.metadata, source.metadata)
+
+    def test_query_context_keeps_full_passage_without_lexical_match(self) -> None:
+        source = sample_retrieval()
+        self.assertEqual(
+            _compact_retrieved_context("असम्बन्धित प्रश्न", [source]),
+            [source],
+        )
+
+    def test_explanation_question_keeps_the_complete_causal_passage(self) -> None:
+        source = sample_retrieval()
+        full_text = (
+            "नछाडी जानोस् हे मेरा प्राण! अकेली मलाई,\n"
+            "मनको वनमा ननिभ्ने गरी विरह जलाई।\n"
+            "लोचनका तारा हे मेरा प्यारा।"
+        )
+        source = replace(source, page_content=full_text)
+        decoy = replace(
+            source,
+            page=12,
+            chunk_index=8,
+            page_content="असम्बन्धित दृश्यको लामो वर्णन। " * 20,
+            point_id="decoy",
+        )
+
+        compacted = _compact_retrieved_context(
+            "मुना मदनलाई नछाडी जान किन अनुरोध गर्छिन्?", [source, decoy]
+        )
+
+        self.assertEqual(compacted[0].page_content, full_text)
+        self.assertEqual(compacted[0].point_id, source.point_id)
+
+    def test_author_query_keeps_answer_name_when_compacting_title_passage(self) -> None:
+        source = sample_retrieval()
+        source = source.__class__(
+            **{
+                **source.__dict__,
+                "page_content": "मुनामदन\n(खण्डकाव्य)\nलक्ष्मीप्रसाद देवकोटा\nसाहित्यरस",
+                "source": "/books/munamadan.pdf",
+                "metadata": {
+                    **source.metadata,
+                    "source": "/books/munamadan.pdf",
+                    "source_filename": "munamadan.pdf",
+                },
+            }
+        )
+
+        compacted = _compact_retrieved_context("मुनामदनका लेखक को हुन्?", [source])[0]
+
+        self.assertEqual(compacted.page_content, "लक्ष्मीप्रसाद देवकोटा")
+        self.assertEqual(compacted.page, source.page)
+        self.assertEqual(compacted.source, source.source)
+
+    def test_generation_context_keeps_two_top_ranked_passages(self) -> None:
+        first = sample_retrieval()
+        second = first.__class__(**{**first.__dict__, "point_id": "point-8"})
+        third = first.__class__(**{**first.__dict__, "point_id": "point-9"})
+
+        selected = _compact_retrieved_context("Compare both passages", [first, second, third])
+
+        self.assertEqual([item.point_id for item in selected], ["point-7", "point-8"])
+
+    def test_page_question_keeps_relevant_sentences_and_following_printed_page(self) -> None:
+        base = sample_retrieval()
+        first = base.__class__(
+            **{
+                **base.__dict__,
+                "page_content": (
+                    "सुब्बाबाजे उठेर टेबिलअगाडि उभिए। उनले ऐनाअगाडि आफ्नो चेहरा जाँचे। "
+                    "अलिकति जिल्ल परे। " + "छिमेकीले लामो असम्बन्धित प्रसङ्ग सुनाए। " * 8
+                ),
+                "page": 8,
+                "printed_page": "३",
+                "chunk_index": 11,
+                "point_id": "champa-page-3",
+            }
+        )
+        second = first.__class__(
+            **{
+                **first.__dict__,
+                "page_content": (
+                    "राम्रो भन्या' त व्यास ऋषिजस्तो त हो नि! दारी फुलेको अनि निधारमा चाउरी परेको।"
+                    "\n\nपछि लामो असम्बन्धित प्रसङ्ग।"
+                ),
+                "page": 9,
+                "printed_page": "४",
+                "chunk_index": 14,
+                "point_id": "champa-page-4",
+            }
+        )
+        question = (
+            "पृष्ठ ३ मा सुब्बाबाजेले आफ्नो अनुहार र रूपबारे चम्पासँग कुरा गर्दा के प्रतिक्रिया दिन्छन्? "
+            "चम्पाले उनलाई कसरी जवाफ दिन्छिन्?"
+        )
+
+        selected = _compact_retrieved_context(
+            question, [first, second], page_number_hint=3
+        )
+        context = build_context(selected, max_chars=800)
+
+        self.assertEqual([source.physical_page for source in context.sources], [8, 9])
+        self.assertIn("ऐनाअगाडि आफ्नो चेहरा जाँचे", context.context)
+        self.assertIn("दारी फुलेको", context.context)
+        self.assertNotIn("लामो असम्बन्धित प्रसङ्ग", context.context)
+
+    def test_page_question_keeps_lower_ranked_answer_chunk_from_requested_page(self) -> None:
+        base = sample_retrieval()
+        chunks = [
+            base.__class__(
+                **{
+                    **base.__dict__,
+                    "page_content": text,
+                    "page": 8,
+                    "printed_page": "३",
+                    "chunk_index": 10 + index,
+                    "score": 0.9 - index * 0.1,
+                    "point_id": f"champa-{index}",
+                }
+            )
+            for index, text in (
+                (1, "सुब्बाबाजेले ऐनामा आफ्नो अनुहार हेरे।"),
+                (2, "उनले हजुरबुबाको मुहारबारे चम्पालाई सोधे।"),
+                (
+                    3,
+                    "हजुरबूबाको मुहारै मलाई ता चौपट्ट हिसी भएको जस्तो लाग्छ। "
+                    "मलाई अरू मान्छे चाउरी नपरेको भए पनि कत्ति पनि राम्रो लाग्दैन।\n\n(३)",
+                ),
+            )
+        ]
+        question = "पृष्ठ ३ मा सुब्बाबाजे के भन्छन्? चम्पाले के जवाफ दिन्छिन्?"
+
+        selected = _compact_retrieved_context(question, chunks, page_number_hint=3)
+
+        self.assertEqual([item.chunk_index for item in selected], [12, 13])
+        self.assertIn("मुहारबारे", selected[0].page_content)
+        self.assertIn("हजुरबुबाको मुहारबारे चम्पालाई सोधे", selected[0].page_content)
+        self.assertIn("हजुरबूबाको मुहारै मलाई", selected[1].page_content)
+        self.assertNotEqual(selected[1].page_content.strip(), "(३)")
 
     def test_repeat_ingestion_uses_cached_pages_chunks_and_qdrant_points(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -111,7 +278,10 @@ class PipelineTests(unittest.TestCase):
             cache = IngestionCache(root / "cache.sqlite3")
             model = FakeEmbeddings()
             model.embed_documents = Mock(
-                side_effect=lambda texts: [[0.1] * EMBEDDING_DIMENSION for _ in texts]
+                side_effect=lambda texts: [
+                    [1 / math.sqrt(EMBEDDING_DIMENSION)] * EMBEDDING_DIMENSION
+                    for _ in texts
+                ]
             )
             pages = [
                 Document(
@@ -150,7 +320,9 @@ class PipelineTests(unittest.TestCase):
                 self.assertEqual(load_pdf_mock.call_count, 1)
                 self.assertEqual(load_model_mock.call_count, 1)
                 self.assertEqual(embed_mock.call_count, 1)
-                self.assertEqual(upsert_mock.call_count, 1)
+                # The content vector is reused, while the changed source path
+                # is refreshed in the Qdrant payload.
+                self.assertEqual(upsert_mock.call_count, 2)
                 pdf.write_bytes(b"changed PDF bytes")
                 changed = ingest_pdf(
                     pdf,
@@ -165,7 +337,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(first.upserted_point_count, second.upserted_point_count)
             self.assertEqual(first.chunk_count, 1)
             self.assertEqual(first.upserted_point_count, 1)
-            self.assertEqual(upsert_mock.call_count, 2)
+            self.assertEqual(upsert_mock.call_count, 3)
             self.assertEqual(load_pdf_mock.call_count, 2)
             self.assertEqual(load_model_mock.call_count, 2)
             self.assertEqual(embed_mock.call_count, 2)
@@ -181,6 +353,115 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(metadata["page"], 2)
             self.assertEqual(metadata["extraction_method"], "native")
             self.assertFalse(metadata["review_required"])
+            client.close()
+
+    def test_cached_index_with_corrupt_payload_is_repaired_before_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pdf = root / "book.pdf"
+            pdf.write_bytes(b"repairable source PDF")
+            config = QdrantConfig(storage_path=root / "qdrant")
+            cache = IngestionCache(root / "cache.sqlite3")
+            model = FakeEmbeddings()
+            page = Document(
+                page_content="नेपालको कथा।",
+                metadata={
+                    "source": str(pdf.resolve()),
+                    "source_filename": pdf.name,
+                    "page": 1,
+                    "extraction_method": "native",
+                    "review_required": False,
+                },
+            )
+            client = open_qdrant(config)
+            with patch("neprag.pipeline.load_pdf", return_value=[page]), patch(
+                "neprag.pipeline.embed_chunks", wraps=embed_chunks
+            ) as embed_mock:
+                first = ingest_pdf(
+                    pdf,
+                    embedding_model=model,
+                    qdrant_client=client,
+                    qdrant_config=config,
+                    ingestion_cache=cache,
+                )
+                points, _ = client.scroll(
+                    collection_name=config.collection_name,
+                    limit=10,
+                    with_payload=True,
+                    with_vectors=False,
+                )
+                point_ids = [str(point.id) for point in points]
+                self.assertEqual(len(point_ids), first.chunk_count)
+                client.set_payload(
+                    collection_name=config.collection_name,
+                    payload={"page_content": "corrupted cached passage"},
+                    points=[point_ids[0]],
+                    wait=True,
+                )
+                repaired = ingest_pdf(
+                    pdf,
+                    embedding_model=model,
+                    qdrant_client=client,
+                    qdrant_config=config,
+                    ingestion_cache=IngestionCache(root / "cache.sqlite3"),
+                )
+
+            self.assertEqual(first.chunk_count, repaired.chunk_count)
+            self.assertEqual(embed_mock.call_count, 2)
+            repaired_point = client.retrieve(
+                collection_name=config.collection_name,
+                ids=point_ids,
+                with_payload=True,
+                with_vectors=True,
+            )[0]
+            self.assertEqual(repaired_point.payload["page_content"], "नेपालको कथा।")
+            self.assertAlmostEqual(
+                sum(value * value for value in repaired_point.vector) ** 0.5,
+                1.0,
+                places=5,
+            )
+            client.close()
+
+    def test_chunk_configuration_change_replaces_stale_points_for_same_pdf(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pdf = root / "book.pdf"
+            pdf.write_bytes(b"stable source PDF")
+            config = QdrantConfig(storage_path=root / "qdrant")
+            cache = IngestionCache(root / "cache.sqlite3")
+            model = FakeEmbeddings()
+            page = Document(
+                page_content=" ".join(f"नेपालीशब्द{index}" for index in range(70)),
+                metadata={
+                    "source": str(pdf.resolve()),
+                    "source_filename": pdf.name,
+                    "page": 1,
+                    "extraction_method": "native",
+                },
+            )
+            client = open_qdrant(config)
+            with patch("neprag.pipeline.load_pdf", return_value=[page]):
+                first = ingest_pdf(
+                    pdf,
+                    embedding_model=model,
+                    qdrant_client=client,
+                    qdrant_config=config,
+                    ingestion_cache=cache,
+                    chunk_size=10,
+                    chunk_overlap=2,
+                )
+                second = ingest_pdf(
+                    pdf,
+                    embedding_model=model,
+                    qdrant_client=client,
+                    qdrant_config=config,
+                    ingestion_cache=IngestionCache(root / "cache.sqlite3"),
+                    chunk_size=14,
+                    chunk_overlap=3,
+                )
+
+            self.assertNotEqual(first.chunk_count, second.chunk_count)
+            self.assertEqual(count_points(client, config), second.chunk_count)
             client.close()
 
     def test_correction_migration_can_defer_stale_cleanup_until_verified(self):
@@ -272,27 +553,65 @@ class PipelineTests(unittest.TestCase):
             self.assertFalse(point_ids_exist(client, old_ids, config))
             client.close()
 
-    def test_llama_cpp_metadata_maps_token_and_stage_timings(self) -> None:
+    def test_multi_part_retrieval_merges_clause_results_and_accumulates_latency(self) -> None:
+        first = sample_retrieval()
+        second = replace(
+            first,
+            page_content="मुना छ महिनापछि चिन्ता गर्छिन्।",
+            page=26,
+            chunk_index=40,
+            point_id="second-point",
+            score=0.74,
+        )
+        timings: dict[str, float] = {}
+        query_calls: list[str] = []
+
+        def search(query, client, model, **kwargs):
+            query_calls.append(query)
+            kwargs["timings"]["query_embedding_seconds"] = 0.01
+            kwargs["timings"]["qdrant_retrieval_seconds"] = 0.02
+            return [first] if len(query_calls) < 3 else [second, first]
+
+        with patch("neprag.pipeline.semantic_search", side_effect=search):
+            results, query_count = _search_question_and_clauses(
+                "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मुना कति महिनापछि चिन्ता गर्छिन्?",
+                Mock(),
+                Mock(),
+                top_k=10,
+                minimum_score=0.25,
+                source=None,
+                page_number_hint=None,
+                config=QdrantConfig(collection_name="merge_test"),
+                timings=timings,
+            )
+
+        self.assertEqual(query_count, 3)
+        self.assertEqual(len(query_calls), 3)
+        self.assertEqual({result.point_id for result in results}, {first.point_id, second.point_id})
+        self.assertEqual(timings["query_embedding_seconds"], 0.03)
+        self.assertEqual(timings["qdrant_retrieval_seconds"], 0.06)
+
+    def test_ollama_metadata_maps_token_and_stage_timings(self) -> None:
         fields = _local_generation_performance_fields(
             {
-                "timings": {
-                    "prompt_n": 40,
-                    "predicted_n": 9,
-                    "prompt_ms": 2000,
-                    "predicted_ms": 3000,
-                }
+                "prompt_eval_count": 40,
+                "eval_count": 9,
+                "prompt_eval_duration": 2_000_000_000,
+                "eval_duration": 3_000_000_000,
             }
         )
-        self.assertEqual(fields["llama_cpp_prompt_eval_seconds"], 2.0)
-        self.assertEqual(fields["llama_cpp_generation_eval_seconds"], 3.0)
-        self.assertEqual(fields["llama_cpp_prompt_tokens"], 40)
-        self.assertEqual(fields["llama_cpp_generated_tokens"], 9)
+        self.assertEqual(fields["generation_prompt_eval_seconds"], 2.0)
+        self.assertEqual(fields["generation_eval_seconds"], 3.0)
+        self.assertEqual(fields["generation_prompt_tokens"], 40)
+        self.assertEqual(fields["generation_output_tokens"], 9)
 
     def test_ingestion_orchestrates_components_in_order_and_returns_summary(self) -> None:
         events: list[str] = []
         pages = sample_pages()
         fake_model = FakeEmbeddings()
         fake_client = Mock()
+        fake_client.retrieve.return_value = []
+        fake_client.scroll.return_value = ([], None)
         config = EmbeddingConfig(batch_size=3)
 
         def load(path, *, ocr_language, timing_callback):
@@ -322,7 +641,7 @@ class PipelineTests(unittest.TestCase):
             self.assertIs(model, fake_model)
             self.assertEqual(batch_size, 3)
             self.assertEqual(expected_dimension, EMBEDDING_DIMENSION)
-            return [[0.1] * EMBEDDING_DIMENSION]
+            return [[1 / math.sqrt(EMBEDDING_DIMENSION)] * EMBEDDING_DIMENSION]
 
         def open_store(settings):
             events.append("open")
@@ -345,6 +664,7 @@ class PipelineTests(unittest.TestCase):
             patch("neprag.pipeline.embed_chunks", side_effect=embed),
             patch("neprag.pipeline.open_qdrant", side_effect=open_store),
             patch("neprag.pipeline.insert_embedded_chunks", side_effect=insert),
+            patch("neprag.pipeline.verify_indexed_chunks"),
             patch("neprag.pipeline.log_performance") as performance_log,
         ):
             result = ingest_pdf(
@@ -356,7 +676,7 @@ class PipelineTests(unittest.TestCase):
 
         self.assertEqual(
             events,
-            ["load", "preprocess", "load_embedding_model", "chunk", "embed", "open", "upsert"],
+            ["load", "preprocess", "load_embedding_model", "chunk", "open", "embed", "upsert"],
         )
         self.assertEqual(result.filename, "story.pdf")
         self.assertEqual(result.page_count, 2)
@@ -390,7 +710,7 @@ class PipelineTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            pdf = root / "nepali.pdf"
+            pdf = root / "champa_print.pdf"
             pdf.write_bytes(b"local test PDF")
             embedding_config = EmbeddingConfig()
             qdrant_config = QdrantConfig(storage_path=root / "qdrant")
@@ -407,7 +727,13 @@ class PipelineTests(unittest.TestCase):
                 )
             ]
 
-            with patch("neprag.pipeline.load_pdf", return_value=pages):
+            with (
+                patch("neprag.pipeline.load_pdf", return_value=pages),
+                patch(
+                    "neprag.pipeline.document_identity",
+                    return_value="0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+                ),
+            ):
                 ingest_pdf(
                     pdf,
                     embedding_model=model,
@@ -533,6 +859,7 @@ class PipelineTests(unittest.TestCase):
             self.assertIs(model, fake_model)
             self.assertEqual(kwargs["top_k"], 3)
             self.assertEqual(kwargs["source"], "/tmp/sample.pdf")
+            self.assertIsNone(kwargs["page_number_hint"])
             kwargs["timings"].update(
                 query_embedding_seconds=0.01,
                 qdrant_retrieval_seconds=0.02,
@@ -553,12 +880,10 @@ class PipelineTests(unittest.TestCase):
                 citations_used=(context.sources[0],),
                 model_name=GenerationConfig().model_name,
                 response_metadata={
-                    "timings": {
-                        "prompt_ms": 2000,
-                        "predicted_ms": 3000,
-                        "prompt_n": 50,
-                        "predicted_n": 8,
-                    },
+                    "prompt_eval_duration": 2_000_000_000,
+                    "eval_duration": 3_000_000_000,
+                    "prompt_eval_count": 50,
+                    "eval_count": 8,
                 },
             )
 
@@ -590,7 +915,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result.retrieved_results[0].score, 0.83)
         self.assertEqual(result.retrieval_metadata["retrieved_count"], 1)
         self.assertEqual(result.retrieval_metadata["context_character_count"], len(build_context([retrieved]).context))
-        self.assertIn("timings", result.response_metadata)
+        self.assertIn("eval_count", result.response_metadata)
         fake_client.close.assert_called_once_with()
         fields = performance_log.call_args.kwargs
         self.assertEqual(performance_log.call_args.args[1], "question_answering_pipeline")
@@ -599,16 +924,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(fields["retrieved_chunk_count"], 1)
         self.assertEqual(fields["query_embedding_seconds"], 0.01)
         self.assertEqual(fields["qdrant_retrieval_seconds"], 0.02)
-        self.assertEqual(fields["llama_cpp_prompt_eval_seconds"], 2.0)
-        self.assertEqual(fields["llama_cpp_generation_eval_seconds"], 3.0)
-        self.assertEqual(fields["llama_cpp_prompt_tokens"], 50)
-        self.assertEqual(fields["llama_cpp_generated_tokens"], 8)
+        self.assertEqual(fields["generation_prompt_eval_seconds"], 2.0)
+        self.assertEqual(fields["generation_eval_seconds"], 3.0)
+        self.assertEqual(fields["generation_prompt_tokens"], 50)
+        self.assertEqual(fields["generation_output_tokens"], 8)
 
     @unittest.skipUnless(
-        os.getenv("NEPRAG_RUN_LLAMA_CPP_INTEGRATION") == "1",
-        "Set NEPRAG_RUN_LLAMA_CPP_INTEGRATION=1 with the local server running",
+        os.getenv("NEPRAG_RUN_OLLAMA_INTEGRATION") == "1",
+        "Set NEPRAG_RUN_OLLAMA_INTEGRATION=1 with local Ollama available",
     )
-    def test_live_llama_cpp_answer_flows_through_retrieval_and_rag_pipeline(self) -> None:
+    def test_live_ollama_answer_flows_through_retrieval_and_rag_pipeline(self) -> None:
         class QueryEmbeddings:
             def embed_query(self, text: str) -> list[float]:
                 return [1.0] + [0.0] * (EMBEDDING_DIMENSION - 1)
@@ -711,7 +1036,7 @@ class PipelineTests(unittest.TestCase):
             ),
             patch(
                 "neprag.pipeline.embed_chunks",
-                return_value=[[0.1] * EMBEDDING_DIMENSION],
+                return_value=[[1 / math.sqrt(EMBEDDING_DIMENSION)] * EMBEDDING_DIMENSION],
             ),
         ):
             with self.assertRaisesRegex(RuntimeError, "Qdrant unavailable"):
@@ -721,9 +1046,9 @@ class PipelineTests(unittest.TestCase):
         with (
             patch("neprag.pipeline.load_embedding_model", return_value=FakeEmbeddings()),
             patch("neprag.pipeline.open_qdrant", return_value=fake_client),
-            patch("neprag.pipeline.semantic_search", side_effect=GenerationError("llama.cpp unavailable")),
+            patch("neprag.pipeline.semantic_search", side_effect=GenerationError("Ollama unavailable")),
         ):
-            with self.assertRaisesRegex(GenerationError, "llama.cpp unavailable"):
+            with self.assertRaisesRegex(GenerationError, "Ollama unavailable"):
                 answer_question("प्रश्न")
         fake_client.close.assert_called_once_with()
 

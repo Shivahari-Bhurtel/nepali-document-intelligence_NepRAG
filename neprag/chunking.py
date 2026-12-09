@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable, Iterable
 from copy import deepcopy
@@ -43,6 +44,21 @@ class ChunkingConfig:
             raise ValueError("chunk_overlap cannot be negative")
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
+
+    @classmethod
+    def from_env(cls) -> ChunkingConfig:
+        """Resolve the default token budget and overlap from the environment."""
+        values: dict[str, int] = {}
+        for variable, field_name, default in (
+            ("NEPRAG_CHUNK_SIZE", "chunk_size", DEFAULT_CHUNK_SIZE),
+            ("NEPRAG_CHUNK_OVERLAP", "chunk_overlap", DEFAULT_CHUNK_OVERLAP),
+        ):
+            raw_value = os.getenv(variable, str(default)).strip()
+            try:
+                values[field_name] = int(raw_value)
+            except ValueError as error:
+                raise ValueError(f"{variable} must be an integer") from error
+        return cls(**values)
 
 
 def _encoded_length(tokenizer: Any, text: str) -> int:

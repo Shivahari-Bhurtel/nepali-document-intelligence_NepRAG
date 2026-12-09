@@ -1,17 +1,14 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
-  type ChangeEvent,
 } from "react";
 import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
   FileText,
-  FolderUp,
   Loader2,
   Menu,
   Plus,
@@ -145,7 +142,6 @@ interface DocumentViewerProps {
   onSelectTab: (doc: IndexedDocument) => void;
   onCloseTab: (docKey: string) => void;
   onAddNewTab: () => void;
-  onAttachLocalPdf: (doc: IndexedDocument, file: File) => void;
   assistantOpen: boolean;
   onToggleAssistant: () => void;
   onOpenMobileSidebar: () => void;
@@ -162,7 +158,6 @@ export function DocumentViewer({
   onSelectTab,
   onCloseTab,
   onAddNewTab,
-  onAttachLocalPdf,
   assistantOpen,
   onToggleAssistant,
   onOpenMobileSidebar,
@@ -170,8 +165,6 @@ export function DocumentViewer({
   const viewerRootRef = useRef<HTMLDivElement | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const pageNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
-  const attachInputRef = useRef<HTMLInputElement | null>(null);
-  const attachInputId = useId();
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [totalPages, setTotalPages] = useState(0);
@@ -374,14 +367,6 @@ export function DocumentViewer({
     handleJumpToPage(findMatches[nextIdx]);
   }
 
-  function handleAttachChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file && activeDocument) {
-      onAttachLocalPdf(activeDocument, file);
-    }
-    event.target.value = "";
-  }
-
   function handleDownloadPdf() {
     if (!pdfBlob || !activeDocument) return;
     const url = URL.createObjectURL(pdfBlob);
@@ -408,15 +393,6 @@ export function DocumentViewer({
       className="viewer-pane"
       aria-label="Document viewer"
     >
-      <input
-        ref={attachInputRef}
-        id={attachInputId}
-        type="file"
-        accept="application/pdf,.pdf"
-        className="sr-only"
-        onChange={handleAttachChange}
-      />
-
       {/* Top Document Tabs Bar (mirrors reference image) */}
       <div className="viewer-top-bar">
         <button
@@ -466,8 +442,8 @@ export function DocumentViewer({
             type="button"
             className="doc-tab-add"
             onClick={onAddNewTab}
-            aria-label="Upload or add document"
-            title="Upload PDF"
+            aria-label="Return to book collection"
+            title="Book collection"
           >
             <Plus size={14} strokeWidth={1.75} />
           </button>
@@ -506,7 +482,6 @@ export function DocumentViewer({
         onGoToPage={handleJumpToPage}
         onToggleFullscreen={() => void toggleFullscreen()}
         onToggleAssistant={onToggleAssistant}
-        onAttachLocalPdf={() => attachInputRef.current?.click()}
         onDownloadPdf={pdfBlob ? handleDownloadPdf : undefined}
       />
 
@@ -588,7 +563,7 @@ export function DocumentViewer({
             <div className="viewer-placeholder">
               <FileText size={28} strokeWidth={1.5} className="muted-icon" aria-hidden="true" />
               <h2>No document selected</h2>
-              <p>Select an indexed document from the sidebar or upload a new PDF.</p>
+              <p>Select a book from the collection.</p>
             </div>
           ) : pdfLoading ? (
             <div className="viewer-placeholder" role="status">
@@ -600,14 +575,6 @@ export function DocumentViewer({
               <AlertCircle size={24} className="muted-icon" aria-hidden="true" />
               <h2>Unable to render PDF</h2>
               <p>{parseError}</p>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => attachInputRef.current?.click()}
-              >
-                <FolderUp size={14} aria-hidden="true" />
-                Load another PDF copy
-              </button>
             </div>
           ) : !pdfDoc ? (
             <div className="viewer-placeholder preview-missing">
@@ -618,18 +585,9 @@ export function DocumentViewer({
                 {activeDocument.chunk_count} chunks) and ready for AI Q&amp;A in the Ask tab.
               </p>
               <p className="viewer-missing-note">
-                Preview is unavailable for this indexed document. Load a local PDF copy to read it
-                here.
+                Preview is unavailable for this book.
               </p>
               <div className="viewer-missing-actions">
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => attachInputRef.current?.click()}
-                >
-                  <FolderUp size={14} aria-hidden="true" />
-                  Load local PDF for preview
-                </button>
                 {!assistantOpen && (
                   <button
                     type="button"

@@ -36,7 +36,6 @@ interface SidebarProps {
   activeDocKey: string | null;
   onSelectDocument: (doc: IndexedDocument) => void;
   onRequestRemoveDocument: (doc: IndexedDocument) => void;
-  onTriggerUpload: () => void;
   threads: ChatThread[];
   activeThreadId: string | null;
   onSelectThread: (threadId: string) => void;
@@ -54,26 +53,9 @@ interface DocumentGroup {
 }
 
 function groupDocuments(documents: IndexedDocument[]): DocumentGroup[] {
-  const uploaded: IndexedDocument[] = [];
-  const corpus: IndexedDocument[] = [];
-
-  for (const doc of documents) {
-    const src = doc.source ?? "";
-    if (src.includes("/uploads/") || src.includes("\\uploads\\")) {
-      uploaded.push(doc);
-    } else {
-      corpus.push(doc);
-    }
-  }
-
-  const groups: DocumentGroup[] = [];
-  if (uploaded.length > 0) {
-    groups.push({ id: "uploaded", label: "अपलोड गरिएका कागजात", items: uploaded });
-  }
-  if (corpus.length > 0) {
-    groups.push({ id: "corpus", label: "Indexed library", items: corpus });
-  }
-  return groups;
+  return documents.length
+    ? [{ id: "books", label: "नेपाली पुस्तक सङ्ग्रह", items: documents }]
+    : [];
 }
 
 export function Sidebar({
@@ -87,7 +69,6 @@ export function Sidebar({
   activeDocKey,
   onSelectDocument,
   onRequestRemoveDocument,
-  onTriggerUpload,
   threads,
   activeThreadId,
   onSelectThread,
@@ -100,8 +81,7 @@ export function Sidebar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    uploaded: true,
-    corpus: true,
+    books: true,
   });
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -295,24 +275,8 @@ export function Sidebar({
                 <p>
                   {normalizedQuery
                     ? "No matching documents"
-                    : "No uploaded documents yet."}
+                    : "पुस्तक उपलब्ध छैन। API जडान जाँच गर्नुहोस्।"}
                 </p>
-                {!normalizedQuery && (
-                  <button
-                    type="button"
-                    className="sidebar-inline-action"
-                    onClick={() => {
-                      onTriggerUpload();
-                      onCloseMobile();
-                    }}
-                  >
-                    <Plus size={13} aria-hidden="true" />
-                    <span className="sidebar-upload-label">
-                      <span>Upload PDF</span>
-                      <span className="sidebar-upload-translation">(PDF अपलोड)</span>
-                    </span>
-                  </button>
-                )}
               </div>
             ) : (
               groups.map((group) => {
@@ -379,22 +343,6 @@ export function Sidebar({
               })
             )}
 
-            {documents.length > 0 && (
-              <button
-                type="button"
-                className="sidebar-upload-trigger"
-                onClick={() => {
-                  onTriggerUpload();
-                  onCloseMobile();
-                }}
-              >
-                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span className="sidebar-upload-label">
-                  <span>Upload PDF</span>
-                  <span className="sidebar-upload-translation">(PDF अपलोड)</span>
-                </span>
-              </button>
-            )}
           </div>
         ) : (
           <div className="sidebar-chats-list">

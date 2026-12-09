@@ -40,16 +40,6 @@ export interface DocumentsResponse {
   count: number;
 }
 
-export interface IngestionResponse {
-  source: string;
-  filename: string;
-  page_count: number;
-  empty_page_count: number;
-  chunk_count: number;
-  upserted_point_count: number;
-  extraction_method_counts: Record<string, number>;
-}
-
 export interface HealthResponse {
   status: string;
   generation_status: string;
@@ -76,19 +66,6 @@ export interface ChatThread {
   createdAt: string;
   updatedAt: string;
   messages: ChatMessage[];
-}
-
-export type UploadStatus = "uploading" | "processing" | "completed" | "failed";
-
-export interface UploadTask {
-  id: string;
-  file: File;
-  filename: string;
-  sizeBytes: number;
-  progress: number;
-  status: UploadStatus;
-  error?: string;
-  result?: IngestionResponse;
 }
 
 export function getDocumentKey(doc: Pick<IndexedDocument, "document_id" | "source" | "filename">): string {

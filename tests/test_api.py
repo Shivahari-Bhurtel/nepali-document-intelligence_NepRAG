@@ -16,7 +16,7 @@ from neprag.api import ApiSettings, AppResources, _load_resources, create_app
 from neprag.context_builder import ContextReference
 from neprag.embedding import EMBEDDING_DIMENSION, EMBEDDING_MODEL
 from neprag.generation import GenerationConfig, GenerationConnectionError
-from neprag.pipeline import IngestionResult, QuestionAnswerResult
+from neprag.pipeline import QuestionAnswerResult
 from neprag.qdrant_store import QdrantConfig
 
 
@@ -52,8 +52,6 @@ class ApiTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.api_settings = ApiSettings(
-            upload_dir=Path(self.temp_dir.name) / "uploads",
-            max_upload_bytes=1024,
             cors_origins=("http://localhost:5173",),
         )
         self.fake_qdrant = Mock()
@@ -96,6 +94,9 @@ class ApiTests(unittest.TestCase):
             def raise_for_status(self) -> None:
                 return None
 
+            def json(self):
+                return {"models": [{"name": "gemma4:e4b", "model": "gemma4:e4b"}]}
+
         class FakeAsyncClient:
             def __init__(self, **kwargs):
                 self.timeout = kwargs.get("timeout")
@@ -108,7 +109,7 @@ class ApiTests(unittest.TestCase):
 
             async def get(self, url: str):
                 self_url = url
-                if "127.0.0.1:9931/v1/models" not in self_url:
+                if "127.0.0.1:11434/api/tags" not in self_url:
                     raise AssertionError("health check used an unexpected URL")
                 return FakeResponse()
 
@@ -124,52 +125,39 @@ class ApiTests(unittest.TestCase):
             },
         )
 
-    def test_upload_saves_pdf_and_returns_pipeline_statistics(self) -> None:
-        result = IngestionResult(
-            source="/managed/one/test.pdf",
-            filename="test.pdf",
-            page_count=8,
-            empty_page_count=1,
-            chunk_count=12,
-            upserted_point_count=12,
-            extraction_method_counts={"ocr": 8},
-        )
-        with patch("neprag.api.ingest_pdf", return_value=result) as ingest:
-            response = self.client.post(
-                "/documents/upload",
-                files={"file": ("../test.pdf", b"%PDF-1.7\ncontent", "application/pdf")},
-            )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["chunk_count"], 12)
-        ingest.assert_called_once()
-        saved_path = Path(ingest.call_args.args[0])
-        self.assertTrue(saved_path.is_file())
-        self.assertEqual(saved_path.parent.parent, self.api_settings.upload_dir)
-        self.assertEqual(saved_path.name, "test.pdf")
+    def test_health_distinguishes_missing_model_from_unreachable_ollama(self) -> None:
+        class FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
 
-    def test_rejects_non_pdf_extension_and_invalid_pdf_signature(self) -> None:
-        extension = self.client.post(
-            "/documents/upload", files={"file": ("document.txt", b"%PDF-1.7", "text/plain")}
-        )
-        signature = self.client.post(
-            "/documents/upload", files={"file": ("document.pdf", b"not a pdf", "application/pdf")}
-        )
-        self.assertEqual(extension.status_code, 415)
-        self.assertEqual(signature.status_code, 415)
+            def json(self):
+                return {"models": [{"name": "another-local-model:latest"}]}
 
-    def test_rejects_oversized_upload(self) -> None:
-        settings = ApiSettings(
-            upload_dir=Path(self.temp_dir.name) / "small-limit",
-            max_upload_bytes=8,
-            cors_origins=self.api_settings.cors_origins,
-        )
-        app = create_app(settings=settings, resources_factory=lambda: self.app_resources)
-        with TestClient(app) as client:
-            response = client.post(
-                "/documents/upload",
-                files={"file": ("large.pdf", b"%PDF-1.7" + b"1234", "application/pdf")},
-            )
-        self.assertEqual(response.status_code, 413)
+        class FakeAsyncClient:
+            def __init__(self, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return None
+
+            async def get(self, url: str):
+                if url != "http://127.0.0.1:11434/api/tags":
+                    raise AssertionError(f"unexpected Ollama health URL: {url}")
+                return FakeResponse()
+
+        with patch("neprag.api.httpx.AsyncClient", FakeAsyncClient):
+            response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["generation_status"], "model_missing")
+        self.assertEqual(response.json()["ollama_status"], "available")
+
+    def test_arbitrary_pdf_ingestion_is_not_available(self) -> None:
+        response = self.client.post("/documents/upload")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("outside-corpus.pdf", str(self.fake_qdrant.upsert.call_args_list))
 
     def test_chat_preserves_answer_citations_and_source_filter(self) -> None:
         item = reference()
@@ -232,18 +220,18 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(performance_log.call_args.kwargs["outcome"], "failed")
         with patch(
             "neprag.api.answer_question",
-            side_effect=GenerationConnectionError("private llama.cpp details"),
+            side_effect=GenerationConnectionError("private Ollama details"),
         ):
             unavailable = self.client.post("/chat", json={"question": "hello"})
         self.assertEqual(unavailable.status_code, 503)
-        self.assertNotIn("private llama.cpp details", unavailable.text)
+        self.assertNotIn("private Ollama details", unavailable.text)
 
     def test_document_listing_groups_available_qdrant_metadata(self) -> None:
         point1 = SimpleNamespace(
-            payload={"metadata": {"document_id": "doc", "source": "/books/a.pdf", "source_filename": "a.pdf", "page": 1}}
+            payload={"metadata": {"document_id": "0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32", "source": "/books/champa_print.pdf", "source_filename": "champa_print.pdf", "page": 1}}
         )
         point2 = SimpleNamespace(
-            payload={"metadata": {"document_id": "doc", "source": "/books/a.pdf", "source_filename": "a.pdf", "page": 3}}
+            payload={"metadata": {"document_id": "0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32", "source": "/books/champa_print.pdf", "source_filename": "champa_print.pdf", "page": 3}}
         )
         self.fake_qdrant.scroll.return_value = ([point1, point2], None)
         response = self.client.get("/documents")
@@ -252,27 +240,70 @@ class ApiTests(unittest.TestCase):
         document = response.json()["documents"][0]
         self.assertEqual(document["chunk_count"], 2)
         self.assertEqual(document["indexed_page_count"], 2)
-        self.assertEqual(document["source"], "/books/a.pdf")
+        self.assertEqual(document["source"], "/books/champa_print.pdf")
 
-    def test_uploaded_pdf_can_be_restored_and_deleted(self) -> None:
-        upload_dir = self.api_settings.upload_dir / "upload-id"
-        upload_dir.mkdir(parents=True)
-        pdf_path = upload_dir / "test.pdf"
+    def test_deleting_an_indexed_raw_pdf_preserves_the_original_book_file(self) -> None:
+        raw_dir = Path(self.temp_dir.name) / "raw"
+        raw_dir.mkdir(parents=True)
+        pdf_path = raw_dir / "champa_print.pdf"
         pdf_path.write_bytes(b"%PDF-1.7\ncontent")
         point = SimpleNamespace(
-            payload={"metadata": {"document_id": "doc-1", "source": str(pdf_path)}}
+            payload={"metadata": {"document_id": "0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32", "source": str(pdf_path)}}
         )
         self.fake_qdrant.scroll.return_value = ([point], None)
 
-        preview = self.client.get("/documents/doc-1/pdf")
+        with patch("neprag.api._RAW_PDF_DIR", raw_dir):
+            preview = self.client.get("/documents/0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32/pdf")
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.content, b"%PDF-1.7\ncontent")
 
-        deleted = self.client.delete("/documents/doc-1")
+        deleted = self.client.delete("/documents/0238ea545ea0a1d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32")
         self.assertEqual(deleted.status_code, 200)
-        self.assertEqual(deleted.json(), {"deleted": True, "document_id": "doc-1"})
+        self.assertTrue(deleted.json()["deleted"])
         self.fake_qdrant.delete.assert_called_once()
-        self.assertFalse(pdf_path.exists())
+        self.assertTrue(pdf_path.exists())
+
+    def test_indexed_raw_pdf_can_be_opened_but_external_paths_are_rejected(self) -> None:
+        raw_dir = Path(self.temp_dir.name) / "raw"
+        raw_dir.mkdir()
+        pdf_path = raw_dir / "champa_print.pdf"
+        pdf_path.write_bytes(b"%PDF-1.7\noriginal")
+        point = SimpleNamespace(
+            payload={"metadata": {
+                "document_id": "0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+                "source": str(pdf_path),
+                "source_filename": "champa_print.pdf",
+            }}
+        )
+        self.fake_qdrant.scroll.return_value = ([point], None)
+
+        with patch("neprag.api._RAW_PDF_DIR", raw_dir):
+            response = self.client.get("/documents/0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32/pdf")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"%PDF-1.7\noriginal")
+
+        outside = Path(self.temp_dir.name) / "outside.pdf"
+        outside.write_bytes(b"%PDF-1.7\noutside")
+        point.payload["metadata"]["source"] = str(outside)
+        denied = self.client.get("/documents/0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32/pdf")
+        self.assertEqual(denied.status_code, 404)
+
+    def test_removed_book_is_not_available_for_pdf_view_or_delete(self) -> None:
+        point = SimpleNamespace(
+            payload={"metadata": {
+                "document_id": "legacy-sahityaras-id",
+                "source": "/data/raw/sahityaras-aananda-sataka.pdf",
+                "source_filename": "sahityaras-aananda-sataka.pdf",
+            }}
+        )
+        self.fake_qdrant.scroll.return_value = ([point], None)
+
+        viewed = self.client.get("/documents/legacy-sahityaras-id/pdf")
+        deleted = self.client.delete("/documents/legacy-sahityaras-id")
+
+        self.assertEqual(viewed.status_code, 404)
+        self.assertEqual(deleted.status_code, 404)
+        self.fake_qdrant.delete.assert_not_called()
 
     def test_cors_allows_configured_local_frontend_origin(self) -> None:
         response = self.client.options(
@@ -291,7 +322,7 @@ class ApiTests(unittest.TestCase):
         schema = self.client.get("/openapi.json")
         self.assertEqual(docs.status_code, 200)
         self.assertEqual(schema.status_code, 200)
-        self.assertIn("/documents/upload", schema.json()["paths"])
+        self.assertNotIn("/documents/upload", schema.json()["paths"])
         self.assertIn("/chat", schema.json()["paths"])
 
 

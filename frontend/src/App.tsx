@@ -5,8 +5,7 @@ import {
   deleteIndexedDocument,
   getDocuments,
   getHealth,
-  getUploadedPdf,
-  uploadPdfWithProgress,
+  getDocumentPdf,
 } from "./api";
 import { ChatWorkspace } from "./components/ChatWorkspace";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -30,7 +29,6 @@ import type {
   Citation,
   IndexedDocument,
   SidebarTab,
-  UploadTask,
   WorkspaceView,
 } from "./types";
 import { getDocumentKey } from "./types";
@@ -84,7 +82,6 @@ export function App() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [cachedDocKeys, setCachedDocKeys] = useState<Set<string>>(new Set());
 
-  const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [threads, setThreads] = useState<ChatThread[]>(() => loadChatThreads());
   const [activeThreadId, setActiveThreadId] = useState<string | null>(
     () => loadChatThreads()[0]?.id ?? null,
@@ -95,7 +92,6 @@ export function App() {
   const [infoModal, setInfoModal] = useState<"settings" | "support" | null>(null);
 
   const initializedViewRef = useRef(false);
-  const hiddenUploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeDocument = useMemo(() => {
     if (!activeDocKey) return null;
@@ -196,11 +192,11 @@ export function App() {
       let blob = await getPdfFromCache(getCacheKeysForDocument(activeDocument));
       if (!blob && activeDocument.document_id) {
         try {
-          blob = await getUploadedPdf(activeDocument.document_id);
+          blob = await getDocumentPdf(activeDocument.document_id);
           await savePdfToCache(getCacheKeysForDocument(activeDocument), blob);
           setCachedDocKeys((prev) => new Set(prev).add(getDocumentKey(activeDocument)));
         } catch {
-          // Local PDFs indexed outside the upload API still need to be attached manually.
+          // Keep the viewer available even when the PDF preview cannot be loaded.
         }
       }
       if (!cancelled) {
@@ -247,132 +243,6 @@ export function App() {
     },
     [activeDocKey],
   );
-
-  const runSingleUpload = useCallback(
-    async (task: UploadTask) => {
-      try {
-        const result = await uploadPdfWithProgress(task.file, {
-          onUploadProgress: (percent) => {
-            setUploadTasks((prev) =>
-              prev.map((item) =>
-                item.id === task.id
-                  ? { ...item, progress: percent, status: percent >= 100 ? "processing" : "uploading" }
-                  : item,
-              ),
-            );
-          },
-          onProcessing: () => {
-            setUploadTasks((prev) =>
-              prev.map((item) =>
-                item.id === task.id ? { ...item, progress: 100, status: "processing" } : item,
-              ),
-            );
-          },
-        });
-
-        await savePdfToCache([result.source, result.filename], task.file);
-
-        const latestDocs = await refreshDocuments();
-        let matchedDoc =
-          latestDocs.find((d) => d.source === result.source) ??
-          latestDocs.find((d) => d.filename === result.filename);
-
-        if (!matchedDoc) {
-          let documentId: string | null = null;
-          try {
-            const digest = await crypto.subtle.digest("SHA-256", await task.file.arrayBuffer());
-            documentId = Array.from(new Uint8Array(digest), (byte) =>
-              byte.toString(16).padStart(2, "0"),
-            ).join("");
-          } catch {
-            // The upload itself succeeded; a missing browser digest should not block opening Ask.
-          }
-          matchedDoc = {
-            document_id: documentId,
-            source: result.source,
-            filename: result.filename,
-            chunk_count: result.chunk_count,
-            indexed_page_count: Math.max(0, result.page_count - result.empty_page_count),
-          };
-          setDocuments((prev) =>
-            prev.some((doc) => doc.source === matchedDoc?.source)
-              ? prev
-              : [...prev, matchedDoc!],
-          );
-        }
-
-        const docKey = getDocumentKey(matchedDoc);
-        await savePdfToCache(getCacheKeysForDocument(matchedDoc), task.file);
-        setCachedDocKeys((prev) => new Set(prev).add(docKey));
-        openDocumentInWorkspace(matchedDoc, 1);
-        setAssistantOpen(true);
-
-        setUploadTasks((prev) =>
-          prev.map((item) =>
-            item.id === task.id
-              ? { ...item, status: "completed", progress: 100, result }
-              : item,
-          ),
-        );
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "The PDF could not be uploaded.";
-        setUploadTasks((prev) =>
-          prev.map((item) =>
-            item.id === task.id ? { ...item, status: "failed", error: message } : item,
-          ),
-        );
-      }
-    },
-    [openDocumentInWorkspace, refreshDocuments],
-  );
-
-  const handleStartUpload = useCallback(
-    (files: File[]) => {
-      const newTasks: UploadTask[] = files.map((file) => ({
-        id: createUid(),
-        file,
-        filename: file.name,
-        sizeBytes: file.size,
-        progress: 0,
-        status: "uploading",
-      }));
-      setUploadTasks((prev) => [...newTasks, ...prev]);
-      for (const task of newTasks) {
-        void runSingleUpload(task);
-      }
-    },
-    [runSingleUpload],
-  );
-
-  const handleRetryTask = useCallback(
-    (taskId: string) => {
-      const existing = uploadTasks.find((t) => t.id === taskId);
-      if (!existing) return;
-      const resetTask: UploadTask = {
-        ...existing,
-        progress: 0,
-        status: "uploading",
-        error: undefined,
-      };
-      setUploadTasks((prev) => prev.map((t) => (t.id === taskId ? resetTask : t)));
-      void runSingleUpload(resetTask);
-    },
-    [uploadTasks, runSingleUpload],
-  );
-
-  const handleDismissTask = useCallback((taskId: string) => {
-    setUploadTasks((prev) => prev.filter((t) => t.id !== taskId));
-  }, []);
-
-  const handleAttachLocalPdf = useCallback(async (doc: IndexedDocument, file: File) => {
-    const docKey = getDocumentKey(doc);
-    await savePdfToCache(getCacheKeysForDocument(doc), file);
-    setCachedDocKeys((prev) => new Set(prev).add(docKey));
-    if (activeDocKey === docKey) {
-      setPdfBlob(file);
-    }
-  }, [activeDocKey]);
 
   const handleCreateNewChat = useCallback(() => {
     const scope = activeDocument?.source ?? "";
@@ -602,7 +472,7 @@ export function App() {
       case "delete-document":
         return {
           title: "Delete document?",
-          description: `This removes "${confirmState.doc.filename ?? "this document"}" from the index and deletes its uploaded PDF from the server.`,
+          description: `This removes "${confirmState.doc.filename ?? "this book"}" from the active index.`,
           confirmLabel: "Delete document",
           destructive: true,
         };
@@ -622,23 +492,6 @@ export function App() {
       <a href="#main-workspace" className="skip-link">
         Skip to workspace
       </a>
-
-      {/* Hidden quick upload/attach inputs for global triggers */}
-      <input
-        ref={hiddenUploadInputRef}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple
-        className="sr-only"
-        onChange={(event) => {
-          const files = event.target.files ? Array.from(event.target.files) : [];
-          if (files.length > 0) {
-            handleStartUpload(files);
-            setActiveView("home");
-          }
-          event.target.value = "";
-        }}
-      />
 
       {sidebarOpenMobile && (
         <div
@@ -665,7 +518,6 @@ export function App() {
         activeDocKey={activeDocKey}
         onSelectDocument={(doc) => openDocumentInWorkspace(doc, 1)}
         onRequestRemoveDocument={(doc) => setConfirmState({ kind: "delete-document", doc })}
-        onTriggerUpload={() => setActiveView("home")}
         threads={threads}
         activeThreadId={activeThreadId}
         onSelectThread={handleSelectThread}
@@ -694,10 +546,6 @@ export function App() {
         {activeView === "home" && (
           <WelcomeScreen
             documents={documents}
-            tasks={uploadTasks}
-            onStartUpload={handleStartUpload}
-            onRetryTask={handleRetryTask}
-            onDismissTask={handleDismissTask}
             onOpenDocument={(doc) => openDocumentInWorkspace(doc, 1)}
           />
         )}
@@ -708,13 +556,8 @@ export function App() {
             loading={docsLoading}
             error={docsError}
             cachedDocKeys={cachedDocKeys}
-            tasks={uploadTasks}
             onRefresh={() => void refreshDocuments()}
-            onStartUpload={handleStartUpload}
-            onRetryTask={handleRetryTask}
-            onDismissTask={handleDismissTask}
             onOpenDocument={(doc) => openDocumentInWorkspace(doc, 1)}
-            onAttachLocalPdf={(doc, file) => void handleAttachLocalPdf(doc, file)}
             onRequestRemoveDocument={(doc) => setConfirmState({ kind: "delete-document", doc })}
           />
         )}
@@ -732,7 +575,6 @@ export function App() {
               onSelectTab={(doc) => openDocumentInWorkspace(doc, 1)}
               onCloseTab={handleCloseTab}
               onAddNewTab={() => setActiveView("home")}
-              onAttachLocalPdf={(doc, file) => void handleAttachLocalPdf(doc, file)}
               assistantOpen={assistantOpen}
               onToggleAssistant={() => setAssistantOpen((prev) => !prev)}
               onOpenMobileSidebar={() => setSidebarOpenMobile(true)}
@@ -753,7 +595,6 @@ export function App() {
                 onChangeThreadScope={handleChangeThreadScope}
                 onSendMessage={(q) => void handleSendMessage(q)}
                 onJumpToCitation={handleJumpToCitation}
-                onTriggerUpload={() => hiddenUploadInputRef.current?.click()}
                 onCloseAssistantMobile={() => setAssistantOpen(false)}
               />
             )}

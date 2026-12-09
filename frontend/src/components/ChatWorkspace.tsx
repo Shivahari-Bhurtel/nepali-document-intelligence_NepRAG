@@ -32,7 +32,6 @@ interface ChatWorkspaceProps {
   onChangeThreadScope: (sourceFilter: string) => void;
   onSendMessage: (question: string) => void;
   onJumpToCitation: (citation: Citation) => void;
-  onTriggerUpload: () => void;
   onCloseAssistantMobile: () => void;
 }
 
@@ -54,7 +53,6 @@ export function ChatWorkspace({
   onChangeThreadScope,
   onSendMessage,
   onJumpToCitation,
-  onTriggerUpload,
   onCloseAssistantMobile,
 }: ChatWorkspaceProps) {
   const [question, setQuestion] = useState("");
@@ -374,7 +372,7 @@ export function ChatWorkspace({
               onChange={(event) => setQuestion(event.target.value)}
               placeholder={
                 documents.length === 0
-                  ? "Upload a PDF document first…"
+                  ? "पुस्तक सङ्ग्रह जडान भएपछि प्रश्न सोध्नुहोस्…"
                   : "Ask about files in view…"
               }
               maxLength={10_000}
@@ -393,15 +391,6 @@ export function ChatWorkspace({
               </div>
 
               <div className="composer-footer-actions">
-                <button
-                  type="button"
-                  className="composer-attach-btn"
-                  onClick={onTriggerUpload}
-                  aria-label="Upload another PDF"
-                  title="Upload PDF"
-                >
-                  <Plus size={15} strokeWidth={1.75} />
-                </button>
                 <button
                   type="submit"
                   className="composer-send-btn"

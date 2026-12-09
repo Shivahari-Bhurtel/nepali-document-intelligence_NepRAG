@@ -22,20 +22,17 @@ RAW_PDFS = PROJECT_ROOT / "data" / "raw"
 EXPECTED_PAGES = {
     "champa_print.pdf": 56,
     "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": 378,
-    "sahityaras-aananda-sataka.pdf": 24,
-    "sahityaras-prithviraj-chauhan.pdf": 231,
+    "munamadan.pdf": 54,
 }
 EXPECTED_METHOD_COUNTS = {
     "champa_print.pdf": {"ocr": 55, "none": 1},
     "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": {"ocr": 376, "none": 2},
-    "sahityaras-aananda-sataka.pdf": {"ocr": 24},
-    "sahityaras-prithviraj-chauhan.pdf": {"ocr": 231},
+    "munamadan.pdf": {"ocr": 53, "none": 1},
 }
 EXPECTED_FOLIOS = {
-    "champa_print.pdf": (6, "१"),
-    "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": (6, "१"),
-    "sahityaras-aananda-sataka.pdf": (1, "७"),
-    "sahityaras-prithviraj-chauhan.pdf": (1, "१८"),
+    "champa_print.pdf": (8, "३"),
+    "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": (15, "१७"),
+    "munamadan.pdf": (7, "७"),
 }
 
 
@@ -212,7 +209,7 @@ class LoaderHelperTests(unittest.TestCase):
 
 
 class RealPdfIntegrationTests(unittest.TestCase):
-    def test_all_four_pdfs_keep_physical_page_metadata(self):
+    def test_initial_three_book_corpus_keeps_physical_page_metadata(self):
         for filename, expected_count in EXPECTED_PAGES.items():
             with self.subTest(pdf=filename):
                 path = RAW_PDFS / filename

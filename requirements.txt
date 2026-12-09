@@ -1,5 +1,6 @@
 pymupdf==2.2
 langchain-core==1.8.5
+langchain-ollama==1.2.0
 langchain-text-splitters==1.2.0
 langchain-huggingface[full]==1.3.0
 langchain-qdrant==1.2.0

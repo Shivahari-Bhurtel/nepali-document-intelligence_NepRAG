@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  FolderUp,
   LayoutGrid,
   Maximize2,
   Minimize2,
@@ -33,7 +32,6 @@ interface DocumentToolbarProps {
   onGoToPage: (page: number) => void;
   onToggleFullscreen: () => void;
   onToggleAssistant: () => void;
-  onAttachLocalPdf: () => void;
   onDownloadPdf?: () => void;
 }
 
@@ -57,7 +55,6 @@ export function DocumentToolbar({
   onGoToPage,
   onToggleFullscreen,
   onToggleAssistant,
-  onAttachLocalPdf,
   onDownloadPdf,
 }: DocumentToolbarProps) {
   const [pageInput, setPageInput] = useState(String(currentPage));
@@ -272,18 +269,6 @@ export function DocumentToolbar({
 
           {moreMenuOpen && (
             <div className="toolbar-dropdown align-right" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                className="dropdown-item"
-                onClick={() => {
-                  onAttachLocalPdf();
-                  setMoreMenuOpen(false);
-                }}
-              >
-                <FolderUp size={13} aria-hidden="true" />
-                {hasPdf ? "Replace local PDF preview" : "Load local PDF preview"}
-              </button>
               {hasPdf && onDownloadPdf && (
                 <button
                   type="button"

@@ -289,6 +289,10 @@ def verify_indexed_chunks(
     if norm_tolerance <= 0:
         raise ValueError("norm_tolerance must be positive")
 
+    expected_ids = chunk_point_ids(document_id, chunks)
+    if [str(point_id) for point_id in point_ids] != expected_ids:
+        raise ValueError("point_ids do not match the deterministic chunk IDs")
+
     for start in range(0, len(point_ids), batch_size):
         requested = list(point_ids[start : start + batch_size])
         records = client.retrieve(

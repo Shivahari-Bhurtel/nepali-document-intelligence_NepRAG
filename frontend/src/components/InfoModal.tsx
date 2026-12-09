@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { API_BASE_URL, MAX_UPLOAD_BYTES } from "../api";
+import { API_BASE_URL } from "../api";
 import type { ApiStatus } from "../types";
 
 interface InfoModalProps {
@@ -69,7 +69,7 @@ export function InfoModal({
             <dl className="details-grid">
               <div className="detail-row">
                 <dt>Application</dt>
-                <dd>ज्ञानसेतु · Nepali &amp; English Academic RAG</dd>
+                <dd>ज्ञानसेतु · नेपाली पुस्तक RAG</dd>
               </div>
               <div className="detail-row">
                 <dt>Backend API URL</dt>
@@ -94,18 +94,14 @@ export function InfoModal({
                 <dt>Indexed documents</dt>
                 <dd>{documentCount}</dd>
               </div>
-              <div className="detail-row">
-                <dt>Upload limit</dt>
-                <dd>{Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB per PDF</dd>
-              </div>
             </dl>
 
             <div className="settings-cache-box">
               <div>
                 <strong>Local browser PDF preview cache</strong>
                 <p>
-                  Uploaded PDFs are cached locally in IndexedDB so they render in the document
-                  viewer across reloads. Chat threads are stored in localStorage.
+                  पुस्तकका PDF हरू preview का लागि ब्राउजर IndexedDB मा cache हुन्छन्। Chat
+                  threads localStorage मा सुरक्षित हुन्छन्।
                 </p>
               </div>
               <button
@@ -125,15 +121,14 @@ export function InfoModal({
         {mode === "support" && (
           <div className="info-modal-body support-copy">
             <p>
-              <strong>ज्ञानसेतु</strong> lets you upload Nepali and English academic PDFs, inspect
-                pages inline, and ask citation-grounded questions powered by local Nepali embeddings,
-                Qdrant vector search, and llama.cpp generation.
+              <strong>ज्ञानसेतु</strong> मुनामदन, चम्पा र शकुन्तला महाकाव्यका पृष्ठहरू हेर्न र
+              स्थानीय Nepali embeddings, Qdrant vector search तथा llama.cpp बाट citation-grounded
+              प्रश्नोत्तर गर्न बनाइएको हो।
             </p>
             <ul className="support-list">
               <li>
-                <strong>Upload &amp; OCR:</strong> Scanned Nepali PDFs are processed with PyMuPDF
-                and Tesseract OCR (<code>nep+eng</code>) during upload. Large scanned books may take
-                several minutes to index.
+                <strong>स्थानीय पुस्तक सङ्ग्रह:</strong> यी तीन पुस्तकहरू OCR र Nepali text
+                preprocessing सहित पहिल्यै index गरिएका छन्।
               </li>
               <li>
                 <strong>Page Citations:</strong> Click any numbered citation badge (for example{" "}
@@ -141,9 +136,8 @@ export function InfoModal({
                 PDF page.
               </li>
               <li>
-                <strong>Pre-indexed PDFs:</strong> Documents indexed outside this browser session
-                still work for AI Q&amp;A immediately; use <em>Load local PDF for preview</em> in
-                the viewer to render their pages inline.
+                <strong>पृष्ठ उद्धरण:</strong> उत्तरका citation मा क्लिक गर्दा सम्बन्धित पुस्तकको
+                भौतिक PDF पृष्ठ खुल्छ।
               </li>
             </ul>
           </div>

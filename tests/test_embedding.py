@@ -54,6 +54,13 @@ class EmbeddingConfigTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     EmbeddingConfig(**config)
 
+    def test_batch_size_is_configurable_through_environment(self):
+        with patch.dict("os.environ", {"NEPRAG_EMBEDDING_BATCH_SIZE": "4"}):
+            self.assertEqual(EmbeddingConfig.from_env().batch_size, 4)
+        with patch.dict("os.environ", {"NEPRAG_EMBEDDING_BATCH_SIZE": "invalid"}):
+            with self.assertRaisesRegex(ValueError, "NEPRAG_EMBEDDING_BATCH_SIZE"):
+                EmbeddingConfig.from_env()
+
 
 class EmbedChunksTests(unittest.TestCase):
     def test_batches_documents_and_preserves_one_vector_per_chunk(self):

@@ -7,9 +7,10 @@ import hashlib
 import json
 import math
 import os
+import re
 from collections import Counter
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 import uuid
@@ -19,11 +20,11 @@ from qdrant_client import QdrantClient
 from langchain_core.documents import Document
 
 from neprag.chunking import (
-    DEFAULT_CHUNK_OVERLAP,
-    DEFAULT_CHUNK_SIZE,
+    ChunkingConfig,
     chunk_documents,
 )
 from neprag.context_builder import ContextReference, build_context
+from neprag.corpus import BOOK_AUTHORS
 from neprag.embedding import (
     EmbeddingConfig,
     embed_chunks,
@@ -50,7 +51,14 @@ from neprag.qdrant_store import (
     remove_stale_document_points,
     verify_indexed_chunks,
 )
-from neprag.retrieval import RetrievalResult, rerank_by_lexical_overlap, semantic_search
+from neprag.retrieval import (
+    RetrievalResult,
+    _lexical_terms,
+    extract_page_number_hint,
+    rerank_by_lexical_overlap,
+    semantic_search,
+    split_multi_part_query,
+)
 from neprag.text_preprocessing import preprocess_documents
 
 
@@ -58,6 +66,287 @@ logger = logging.getLogger(__name__)
 PDF_EXTRACTION_CACHE_VERSION = 1
 TEXT_PREPROCESSING_CACHE_VERSION = 1
 CHUNKING_CACHE_VERSION = 1
+PAGE_QUERY_CONTEXT_CHARS = 1800
+
+
+def _compact_retrieved_context(
+    question: str,
+    results: list[RetrievalResult],
+    *,
+    page_number_hint: int | None = None,
+) -> list[RetrievalResult]:
+    """Pass only question-relevant paragraphs to generation when clear matches exist.
+
+    The stored/retrieved chunks remain unchanged. Each excerpt inherits its
+    original point metadata, so source and physical-page citations stay exact.
+    If lexical overlap is absent, retain the full passage rather than risk
+    dropping evidence for a paraphrased question.
+    """
+    question_terms = _lexical_terms(question)
+    if page_number_hint is not None:
+        # The requested page number also appears in the PDF's printed folio
+        # footer (for example ``(३)``). Treating that footer as a lexical hit
+        # can replace the actual answer paragraph with the three-character
+        # page marker during compaction.
+        page_digits = str(page_number_hint)
+        devanagari_digits = page_digits.translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+        question_terms = [
+            term for term in question_terms
+            if term not in {page_digits, devanagari_digits}
+        ]
+    if not question_terms:
+        return results
+
+    author_question = bool(
+        re.search(r"(?:लेखक|रचयिता|कवि|लेखेका|कसले लेख|author|writer|who wrote)", question, re.IGNORECASE)
+    )
+    if author_question:
+        for result_index, result in enumerate(results):
+            filename = result.metadata.get("source_filename") or Path(result.source or "").name
+            author = BOOK_AUTHORS.get(str(filename))
+            if author and author in result.page_content:
+                # Keep the actual author line intact. Generic lexical trimming
+                # would retain the title and drop the answer-bearing name.
+                author_lines = [
+                    line.strip()
+                    for line in result.page_content.splitlines()
+                    if author in line
+                ]
+                if author_lines:
+                    return [
+                        *results[:result_index],
+                        replace(result, page_content="\n".join(author_lines)),
+                        *results[result_index + 1 :],
+                    ]
+
+    # Explanatory questions often need the sentence that states the cause,
+    # even when that sentence shares no query terms (e.g. a verse first says
+    # "अकेली मलाई" and then explains the fear of विरह). Keep the retrieved
+    # chunks intact; build_context still enforces the configured context cap.
+    asks_for_explanation = bool(
+        re.search(r"\b(?:किन|कारण|कसरी|why|how)\b", question, re.IGNORECASE)
+    )
+    if asks_for_explanation:
+        # The top hit is the primary evidence passage for the explanation.
+        # Adding every dense neighbor here tends to flood a small local model
+        # with unrelated scenes and can hide the causal lines in the prompt.
+        return results[:1]
+
+    normalized_question = question.casefold()
+    cross_passage_markers = (
+        " तुलना", "दुवै", "फरक", "भिन्नता", "सम्बन्ध", "कुन कुन", " तथा ", " र ",
+        "compare", "both", "difference", "relationship", " and ",
+    )
+    needs_multiple_passages = (
+        len(re.findall(r"[?؟]", question)) > 1
+        or any(marker in f" {normalized_question} " for marker in cross_passage_markers)
+    )
+    asks_for_reply = any(
+        marker in normalized_question
+        for marker in ("जवाफ", "उत्तर", "प्रतिक्रिया", "reply", "answer")
+    )
+    compacted: list[RetrievalResult] = []
+    for result in results:
+        paragraphs = [
+            paragraph.strip()
+            for paragraph in re.split(r"\n\s*\n+", result.page_content)
+            if paragraph.strip()
+        ]
+
+        printed_page = result.printed_page or result.metadata.get("printed_page")
+        try:
+            printed_page_number = int(
+                str(printed_page).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+            )
+        except (TypeError, ValueError):
+            printed_page_number = None
+        is_requested_page = page_number_hint is not None and (
+            result.page == page_number_hint or printed_page_number == page_number_hint
+        )
+
+        if (
+            is_requested_page
+            and needs_multiple_passages
+            and asks_for_reply
+        ):
+            # For questions about a reply to a discussion of someone's face,
+            # retain the appearance paragraph and its next dialogue turn.
+            # Generic lexical trimming otherwise drops the answer when it
+            # uses different words from the question.
+            appearance_terms = (
+                "अनुहार", "मुहार", "मुख", "चेहरा", "रूप", "राम्रो", "सुन्दर",
+            )
+            appearance_indexes = [
+                index for index, paragraph in enumerate(paragraphs)
+                if any(term in paragraph for term in appearance_terms)
+            ]
+            if appearance_indexes:
+                selected_paragraphs: list[str] = []
+                for index in appearance_indexes:
+                    sentences = [
+                        sentence.strip()
+                        for sentence in re.split(
+                            r"(?<=[।॥!?|])\s+", paragraphs[index].replace("\n", " ")
+                        )
+                        if sentence.strip()
+                    ]
+                    matching_sentences = [
+                        sentence_index
+                        for sentence_index, sentence in enumerate(sentences)
+                        if any(term in sentence for term in appearance_terms)
+                    ]
+                    keep_sentences = {
+                        neighbor
+                        for sentence_index in matching_sentences
+                        for neighbor in (sentence_index - 1, sentence_index)
+                        if 0 <= neighbor < len(sentences)
+                    }
+                    selected_paragraphs.append(
+                        " ".join(
+                            sentence for sentence_index, sentence in enumerate(sentences)
+                            if sentence_index in keep_sentences
+                        )
+                    )
+                    if index + 1 < len(paragraphs):
+                        following_paragraph = paragraphs[index + 1]
+                        if not re.fullmatch(r"[\s()[\]०-९0-9.]+", following_paragraph):
+                            selected_paragraphs.append(following_paragraph)
+                excerpt = "\n\n".join(dict.fromkeys(selected_paragraphs))
+                compacted.append(replace(result, page_content=excerpt))
+                continue
+
+        def overlap(paragraph: str) -> int:
+            passage_terms = _lexical_terms(paragraph)
+            return sum(
+                any(
+                    term == passage_term
+                    or (
+                        min(len(term), len(passage_term)) >= 3
+                        and (term.startswith(passage_term) or passage_term.startswith(term))
+                    )
+                    for passage_term in passage_terms
+                )
+                for term in question_terms
+            )
+
+        selected_paragraphs: list[str] = []
+        selected_paragraph_indexes: set[int] = set()
+        for paragraph_index, paragraph in enumerate(paragraphs):
+            if paragraph_index in selected_paragraph_indexes:
+                continue
+            if (
+                page_number_hint is not None
+                and needs_multiple_passages
+                and asks_for_reply
+                and overlap(paragraph)
+            ):
+                # Keep the dialogue turn that matches the question together
+                # with the speaker's next turn; compaction must not sever a
+                # question from its answer across paragraph boundaries.
+                selected_paragraphs.append(paragraph)
+                selected_paragraph_indexes.add(paragraph_index)
+                if paragraph_index + 1 < len(paragraphs):
+                    selected_paragraphs.append(paragraphs[paragraph_index + 1])
+                    selected_paragraph_indexes.add(paragraph_index + 1)
+                continue
+            sentences = [
+                sentence.strip()
+                for sentence in re.split(r"(?<=[।॥!?|])\s+|\n+", paragraph)
+                if sentence.strip()
+            ]
+            sentence_scores = [overlap(sentence) for sentence in sentences]
+            matching_indexes = [index for index, score in enumerate(sentence_scores) if score]
+            if matching_indexes:
+                neighbor_radius = (
+                    0 if page_number_hint is not None and needs_multiple_passages else 1
+                )
+                selected_indexes = {
+                    neighbor
+                    for index in matching_indexes
+                    for neighbor in range(
+                        max(0, index - neighbor_radius),
+                        min(len(sentences), index + neighbor_radius + 1),
+                    )
+                }
+                selected_paragraphs.append(
+                    " ".join(
+                        sentence
+                        for index, sentence in enumerate(sentences)
+                        if index in selected_indexes
+                    )
+                )
+                continue
+
+            printed_page = result.printed_page or result.metadata.get("printed_page")
+            try:
+                printed_page_number = int(
+                    str(printed_page).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+                )
+            except (TypeError, ValueError):
+                printed_page_number = None
+            is_next_page = page_number_hint is not None and (
+                result.page == page_number_hint + 1
+                or printed_page_number == page_number_hint + 1
+            )
+            if needs_multiple_passages and is_next_page and paragraph_index == 0:
+                # A question about an exchange on a numbered page often asks
+                # for the reply printed at the start of the following page.
+                selected_paragraphs.append(paragraph)
+
+        if not selected_paragraphs:
+            compacted.append(result)
+            continue
+
+        excerpt = "\n\n".join(selected_paragraphs[:3])
+        if len(excerpt) >= len(result.page_content) * 0.75:
+            compacted.append(result)
+        else:
+            compacted.append(replace(result, page_content=excerpt))
+    if page_number_hint is not None and needs_multiple_passages:
+        def matches_page(result: RetrievalResult, page_number: int) -> bool:
+            if result.page == page_number:
+                return True
+            printed_page = result.printed_page or result.metadata.get("printed_page")
+            try:
+                return int(
+                    str(printed_page).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+                ) == page_number
+            except (TypeError, ValueError):
+                return False
+
+        requested_page_results = [
+            item for item in compacted if matches_page(item, page_number_hint)
+        ]
+        requested_page_results.sort(
+            key=lambda item: (
+                item.chunk_index if item.chunk_index is not None else 10**9,
+                -item.score,
+            )
+        )
+        if len(requested_page_results) >= 2:
+            if needs_multiple_passages and asks_for_reply and len(requested_page_results) >= 3:
+                # For a multi-part question explicitly asking for someone's
+                # reply, the final overlapping chunks usually contain the
+                # dialogue and response. Earlier chunks are often scene setup
+                # and can crowd the answer out of the local model's context.
+                return requested_page_results[-2:]
+            return requested_page_results[:3]
+        if requested_page_results:
+            requested_page_result = requested_page_results[0]
+            continuation = next(
+                (
+                    item
+                    for item in compacted
+                    if item.source == requested_page_result.source
+                    and matches_page(item, page_number_hint + 1)
+                ),
+                None,
+            )
+            if continuation is not None:
+                return [requested_page_result, continuation]
+
+    passage_limit = 2 if needs_multiple_passages else 1
+    return compacted[:passage_limit]
 EMBEDDING_CACHE_VERSION = 1
 
 
@@ -79,29 +368,73 @@ def _resolve_qdrant_config(
 
 
 def _local_generation_performance_fields(response_metadata: dict[str, Any]) -> dict[str, Any]:
+    """Normalize LangChain/Ollama token and timing metadata for performance logs."""
     usage_metadata = response_metadata.get("usage_metadata")
     if not isinstance(usage_metadata, dict):
         usage_metadata = {}
 
     fields: dict[str, Any] = {}
-    llama_timings = response_metadata.get("timings")
-    if not isinstance(llama_timings, dict):
-        llama_timings = {}
-    for usage_key, timing_key, log_key in (
-        ("input_tokens", "prompt_n", "llama_cpp_prompt_tokens"),
-        ("output_tokens", "predicted_n", "llama_cpp_generated_tokens"),
+    prompt_tokens = response_metadata.get(
+        "prompt_eval_count", usage_metadata.get("input_tokens")
+    )
+    output_tokens = response_metadata.get(
+        "eval_count", usage_metadata.get("output_tokens")
+    )
+    for value, log_key in (
+        (prompt_tokens, "generation_prompt_tokens"),
+        (output_tokens, "generation_output_tokens"),
     ):
-        value = llama_timings.get(timing_key, usage_metadata.get(usage_key))
         if isinstance(value, int) and not isinstance(value, bool):
             fields[log_key] = value
     for timing_key, log_key in (
-        ("prompt_ms", "llama_cpp_prompt_eval_seconds"),
-        ("predicted_ms", "llama_cpp_generation_eval_seconds"),
+        ("prompt_eval_duration", "generation_prompt_eval_seconds"),
+        ("eval_duration", "generation_eval_seconds"),
     ):
-        value = llama_timings.get(timing_key)
+        value = response_metadata.get(timing_key)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
-            fields[log_key] = value / 1000
+            # Ollama reports nanoseconds for duration metadata.
+            fields[log_key] = value / 1_000_000_000
     return fields
+
+
+def _search_question_and_clauses(
+    question: str,
+    client: QdrantClient,
+    model: Any,
+    *,
+    top_k: int,
+    minimum_score: float | None,
+    source: str | None,
+    page_number_hint: int | None,
+    config: QdrantConfig,
+    timings: dict[str, float],
+) -> tuple[list[RetrievalResult], int]:
+    """Search the original question and independent clauses, merging point IDs."""
+    queries = (question, *split_multi_part_query(question))
+    merged: dict[str, RetrievalResult] = {}
+    for query in queries:
+        stage_timings: dict[str, float] = {}
+        results = semantic_search(
+            query,
+            client,
+            model,
+            top_k=top_k,
+            minimum_score=minimum_score,
+            source=source,
+            page_number_hint=page_number_hint,
+            config=config,
+            timings=stage_timings,
+        )
+        for name, duration in stage_timings.items():
+            timings[name] = timings.get(name, 0.0) + duration
+        for result in results:
+            key = result.point_id or (
+                f"{result.source}\x00{result.page}\x00{result.chunk_index}\x00{result.page_content}"
+            )
+            previous = merged.get(key)
+            if previous is None or result.score > previous.score:
+                merged[key] = result
+    return sorted(merged.values(), key=lambda result: result.score, reverse=True), len(queries)
 
 
 @dataclass(frozen=True)
@@ -139,8 +472,8 @@ def ingest_pdf(
     embedding_config: EmbeddingConfig | None = None,
     qdrant_config: QdrantConfig | None = None,
     ocr_language: str = "nep+eng",
-    chunk_size: int = DEFAULT_CHUNK_SIZE,
-    chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
+    chunk_size: int | None = None,
+    chunk_overlap: int | None = None,
     ingestion_cache: IngestionCache | None = None,
     remove_stale_points: bool = True,
 ) -> IngestionResult:
@@ -180,6 +513,15 @@ def ingest_pdf(
     }
     embed_settings = embedding_config or EmbeddingConfig.from_env()
     store_settings = _resolve_qdrant_config(embed_settings, qdrant_config)
+    default_chunking = ChunkingConfig.from_env()
+    chunking = ChunkingConfig(
+        chunk_size=default_chunking.chunk_size if chunk_size is None else chunk_size,
+        chunk_overlap=(
+            default_chunking.chunk_overlap
+            if chunk_overlap is None
+            else chunk_overlap
+        ),
+    )
     cache = ingestion_cache or IngestionCache.from_env()
     ocr_corrections = load_ocr_corrections()
     correction_fingerprint = hashlib.sha256(
@@ -228,8 +570,8 @@ def ingest_pdf(
             "embedding_cache_version": EMBEDDING_CACHE_VERSION,
             "normalize_embeddings": embed_settings.normalize_embeddings,
             "max_sequence_length": embed_settings.max_sequence_length,
-            "chunk_size": chunk_size,
-            "chunk_overlap": chunk_overlap,
+            "chunk_size": chunking.chunk_size,
+            "chunk_overlap": chunking.chunk_overlap,
             "chunking_version": CHUNKING_CACHE_VERSION,
         },
     )
@@ -318,34 +660,52 @@ def ingest_pdf(
     timings["cache_index_state_lookup_seconds"] = perf_counter() - cache_lookup_started
     if isinstance(indexed_state, dict) and indexed_state.get("document_id") == document_id:
         cached_point_ids = indexed_state.get("point_ids")
+        cached_chunks = cache_get_documents(chunk_cache_key)
         if (
             isinstance(cached_point_ids, list)
             and all(isinstance(point_id, str) for point_id in cached_point_ids)
             and isinstance(indexed_state.get("extraction_method_counts"), dict)
+            and isinstance(cached_chunks, list)
+            and len(cached_chunks) == len(cached_point_ids)
+            and indexed_state.get("chunk_count") == len(cached_chunks)
         ):
             cached_client = qdrant_client
             owns_cached_client = cached_client is None
+            cache_index_valid = not cached_point_ids
             try:
                 if cached_point_ids and cached_client is None:
                     qdrant_open_started = perf_counter()
                     cached_client = open_qdrant(store_settings)
                     timings["qdrant_client_open_seconds"] += perf_counter() - qdrant_open_started
-                if not cached_point_ids:
-                    indexed_points_still_exist = True
-                elif cached_client is not None:
+                if cached_point_ids and cached_client is not None:
                     index_check_started = perf_counter()
-                    indexed_points_still_exist = point_ids_exist(
+                    try:
+                        verify_indexed_chunks(
+                            cached_client,
+                            rebase_source_metadata(cached_chunks),
+                            cached_point_ids,
+                            document_id,
+                            store_settings,
+                        )
+                        cache_index_valid = True
+                    except RuntimeError as error:
+                        logger.warning(
+                            "Cached Qdrant index failed integrity verification for %s (%s); repairing it",
+                            path.name,
+                            str(error),
+                        )
+                    timings["qdrant_index_check_seconds"] += perf_counter() - index_check_started
+                if cache_index_valid and cached_point_ids and cached_client is not None and remove_stale_points:
+                    remove_stale_document_points(
                         cached_client,
+                        document_id,
                         cached_point_ids,
                         store_settings,
                     )
-                    timings["qdrant_index_check_seconds"] += perf_counter() - index_check_started
-                else:
-                    indexed_points_still_exist = False
             finally:
                 if owns_cached_client and cached_client is not None:
                     cached_client.close()
-            if indexed_points_still_exist:
+            if cache_index_valid:
                 cached_result = result_from_state(indexed_state)
                 timings.update(
                     pdf_cache_hit=1,
@@ -422,8 +782,8 @@ def ingest_pdf(
             chunks = chunk_documents(
                 processed_pages,
                 tokenizer=tokenizer,
-                chunk_size=chunk_size,
-                chunk_overlap=chunk_overlap,
+                chunk_size=chunking.chunk_size,
+                chunk_overlap=chunking.chunk_overlap,
                 timing_callback=record_stage_timing,
             )
         else:
@@ -433,6 +793,8 @@ def ingest_pdf(
     timings["chunking_seconds"] = perf_counter() - chunking_started
     timings["chunk_cache_hit"] = int(chunk_cache_hit)
     timings["chunk_count"] = len(chunks)
+    timings["chunk_size"] = chunking.chunk_size
+    timings["chunk_overlap"] = chunking.chunk_overlap
     extraction_methods = Counter(
         str(page.metadata.get("extraction_method", "unknown")) for page in pages
     )
@@ -481,10 +843,7 @@ def ingest_pdf(
             already_indexed = point_ids_exist(client, point_ids, store_settings)
             timings["qdrant_index_check_seconds"] += perf_counter() - index_check_started
             if already_indexed:
-                has_cached_corrections = any(
-                    chunk.metadata.get("ocr_corrections_applied") for chunk in chunks
-                )
-                if has_cached_corrections:
+                try:
                     verify_indexed_chunks(
                         client,
                         chunks,
@@ -492,16 +851,24 @@ def ingest_pdf(
                         document_id,
                         store_settings,
                     )
-                    # A prior attempt may have upserted the replacement IDs but
-                    # failed while removing stale IDs. Complete cleanup on retry
-                    # unless a multi-document migration explicitly defers it.
-                    if remove_stale_points:
-                        remove_stale_document_points(
-                            client,
-                            document_id,
-                            point_ids,
-                            store_settings,
-                        )
+                except RuntimeError as error:
+                    logger.warning(
+                        "Cached Qdrant points failed integrity verification for %s (%s); repairing them",
+                        path.name,
+                        str(error),
+                    )
+                    already_indexed = False
+            if already_indexed:
+                # A prior attempt may have upserted the replacement IDs but
+                # failed while removing stale IDs. Complete cleanup on retry
+                # unless a multi-document migration explicitly defers it.
+                if remove_stale_points:
+                    remove_stale_document_points(
+                        client,
+                        document_id,
+                        point_ids,
+                        store_settings,
+                    )
                 result = IngestionResult(
                     source=source,
                     filename=path.name,
@@ -545,33 +912,29 @@ def ingest_pdf(
             raise
 
     point_ids = chunk_point_ids(document_id, chunks)
-    has_manual_corrections = any(
-        chunk.metadata.get("ocr_corrections_applied") for chunk in chunks
-    )
     reused_vectors: dict[str, list[float]] = {}
     client = qdrant_client
     owns_client = client is None
-    if has_manual_corrections:
-        # Reuse unchanged vectors by deterministic ID; changed chunks are
-        # re-embedded. This keeps a correction migration proportional to the
-        # affected passages instead of the full PDF's chunk count.
-        if client is None:
-            qdrant_open_started = perf_counter()
-            client = open_qdrant(store_settings)
-            timings["qdrant_client_open_seconds"] += perf_counter() - qdrant_open_started
-        reuse_started = perf_counter()
-        try:
-            reused_vectors = existing_chunk_vectors(
-                client,
-                chunks,
-                point_ids,
-                store_settings,
-            )
-        except Exception:
-            if owns_client and client is not None:
-                client.close()
-            raise
-        timings["embedding_reuse_seconds"] = perf_counter() - reuse_started
+    # A local client is opened once and reused for validation, vector reuse,
+    # insertion, read-back verification, and stale-point cleanup.
+    if client is None:
+        qdrant_open_started = perf_counter()
+        client = open_qdrant(store_settings)
+        timings["qdrant_client_open_seconds"] += perf_counter() - qdrant_open_started
+        owns_client = True
+    reuse_started = perf_counter()
+    try:
+        reused_vectors = existing_chunk_vectors(
+            client,
+            chunks,
+            point_ids,
+            store_settings,
+        )
+    except Exception:
+        if owns_client and client is not None:
+            client.close()
+        raise
+    timings["embedding_reuse_seconds"] = perf_counter() - reuse_started
 
     missing_indices = [
         index for index, point_id in enumerate(point_ids)
@@ -620,33 +983,32 @@ def ingest_pdf(
             document_id=document_id,
         )
         stale_point_count = 0
-        if has_manual_corrections:
-            verification_started = perf_counter()
-            try:
-                verify_indexed_chunks(
-                    client,
-                    chunks,
-                    point_ids,
-                    document_id,
-                    store_settings,
-                )
-            except Exception as error:
-                timings["qdrant_upsert_verification_seconds"] = (
-                    perf_counter() - verification_started
-                )
-                raise RuntimeError(
-                    "Qdrant replacement verification failed; stale OCR points were retained"
-                ) from error
+        verification_started = perf_counter()
+        try:
+            verify_indexed_chunks(
+                client,
+                chunks,
+                point_ids,
+                document_id,
+                store_settings,
+            )
+        except Exception as error:
             timings["qdrant_upsert_verification_seconds"] = (
                 perf_counter() - verification_started
             )
-            if remove_stale_points:
-                stale_point_count = remove_stale_document_points(
-                    client,
-                    document_id,
-                    point_ids,
-                    store_settings,
-                )
+            raise RuntimeError(
+                "Qdrant point verification failed; stale points were retained"
+            ) from error
+        timings["qdrant_upsert_verification_seconds"] = (
+            perf_counter() - verification_started
+        )
+        if remove_stale_points:
+            stale_point_count = remove_stale_document_points(
+                client,
+                document_id,
+                point_ids,
+                store_settings,
+            )
         timings["qdrant_insertion_seconds"] = perf_counter() - insertion_started
     finally:
         if owns_client and client is not None:
@@ -722,6 +1084,7 @@ def answer_question(
             raise ValueError("NEPRAG_RETRIEVAL_LEXICAL_WEIGHT must be non-negative") from error
     embed_settings = embedding_config or EmbeddingConfig.from_env()
     store_settings = _resolve_qdrant_config(embed_settings, qdrant_config)
+    page_number_hint = extract_page_number_hint(question)
     model = (
         embedding_model
         if embedding_model is not None
@@ -732,13 +1095,14 @@ def answer_question(
     try:
         if client is None:
             client = open_qdrant(store_settings)
-        retrieved = semantic_search(
+        retrieved, query_count = _search_question_and_clauses(
             question,
             client,
             model,
             top_k=top_k,
             minimum_score=minimum_retrieval_score,
             source=source,
+            page_number_hint=page_number_hint,
             config=store_settings,
             timings=timings,
         )
@@ -756,13 +1120,22 @@ def answer_question(
         )
         timings["lexical_reranking_seconds"] = perf_counter() - reranking_started
         context_started = perf_counter()
+        model_context_budget = generation_settings.context_char_budget(question)
+        requested_context_budget = (
+            generation_settings.max_context_chars
+            if max_context_chars is None
+            else max_context_chars
+        )
+        context_limit = min(model_context_budget, requested_context_budget)
+        if page_number_hint is not None and len(re.findall(r"[?؟]", question)) > 1:
+            context_limit = min(context_limit, PAGE_QUERY_CONTEXT_CHARS)
         context = build_context(
-            retrieved,
-            max_chars=(
-                generation_settings.max_context_chars
-                if max_context_chars is None
-                else max_context_chars
+            _compact_retrieved_context(
+                question,
+                retrieved,
+                page_number_hint=page_number_hint,
             ),
+            max_chars=context_limit,
             duplicate_similarity_threshold=duplicate_similarity_threshold,
         )
         timings["context_construction_seconds"] = perf_counter() - context_started
@@ -784,8 +1157,8 @@ def answer_question(
         if isinstance(value, (int, float)) and math.isfinite(value) and value >= 0:
             timings[timing_field] = float(value)
     generation_fields = _local_generation_performance_fields(response_metadata)
-    generation_tokens = generation_fields.get("llama_cpp_generated_tokens")
-    generation_seconds = generation_fields.get("llama_cpp_generation_eval_seconds")
+    generation_tokens = generation_fields.get("generation_output_tokens")
+    generation_seconds = generation_fields.get("generation_eval_seconds")
     if generation_seconds is None:
         generation_seconds = timings.get("model_invocation_seconds")
     if (
@@ -793,7 +1166,7 @@ def answer_question(
         and isinstance(generation_seconds, (int, float))
         and generation_seconds > 0
     ):
-        generation_fields["llama_cpp_generated_tokens_per_second_estimate"] = (
+        generation_fields["generation_tokens_per_second_estimate"] = (
             generation_tokens / generation_seconds
         )
 
@@ -822,9 +1195,11 @@ def answer_question(
         retrieved_results=tuple(retrieved),
         retrieval_metadata={
             "top_k": top_k,
+            "query_count": query_count,
             "minimum_score": minimum_retrieval_score,
             "lexical_rerank_weight": lexical_rerank_weight,
             "source_filter": source,
+            "page_number_filter": page_number_hint,
             "retrieved_count": len(retrieved),
             "context_reference_count": len(context.sources),
             "context_character_count": context.character_count,

@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 import httpx
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -30,14 +29,13 @@ from neprag.generation import (
     ModelNotFoundError,
 )
 from neprag.performance import log_performance
-from neprag.pipeline import QuestionAnswerResult, answer_question, ingest_pdf
+from neprag.pipeline import QuestionAnswerResult, answer_question
 from neprag.qdrant_store import QdrantConfig, open_qdrant
+from neprag.corpus import SUPPORTED_BOOK_DOCUMENT_IDS, SUPPORTED_BOOK_FILENAMES
 
 
 logger = logging.getLogger(__name__)
-_SAFE_FILENAME = re.compile(r"[^\w.() -]+", re.UNICODE)
-_UPLOAD_CHUNK_BYTES = 1024 * 1024
-_DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+_RAW_PDF_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 
 
 class HealthResponse(BaseModel):
@@ -45,16 +43,6 @@ class HealthResponse(BaseModel):
     generation_status: str
     # Kept temporarily for clients that used the former health response field.
     ollama_status: str
-
-
-class IngestionResponse(BaseModel):
-    source: str
-    filename: str
-    page_count: int
-    empty_page_count: int
-    chunk_count: int
-    upserted_point_count: int
-    extraction_method_counts: dict[str, int]
 
 
 class IndexedDocument(BaseModel):
@@ -121,24 +109,16 @@ class AppResources:
     qdrant_client: Any
     qdrant_config: QdrantConfig
     generation_config: GenerationConfig
-    operation_lock: threading.Lock
+    operation_lock: Any
     embedding_config: EmbeddingConfig = field(default_factory=EmbeddingConfig)
 
 
 @dataclass(frozen=True)
 class ApiSettings:
-    upload_dir: Path
-    max_upload_bytes: int
     cors_origins: tuple[str, ...]
 
     @classmethod
     def from_env(cls) -> ApiSettings:
-        try:
-            max_bytes = int(os.getenv("NEPRAG_MAX_UPLOAD_BYTES", str(_DEFAULT_MAX_UPLOAD_BYTES)))
-        except ValueError as error:
-            raise ValueError("NEPRAG_MAX_UPLOAD_BYTES must be an integer") from error
-        if max_bytes < 1:
-            raise ValueError("NEPRAG_MAX_UPLOAD_BYTES must be positive")
         origins = tuple(
             origin.strip()
             for origin in os.getenv(
@@ -147,11 +127,7 @@ class ApiSettings:
             ).split(",")
             if origin.strip()
         )
-        return cls(
-            upload_dir=Path(os.getenv("NEPRAG_UPLOAD_DIR", "data/uploads")).expanduser(),
-            max_upload_bytes=max_bytes,
-            cors_origins=origins,
-        )
+        return cls(cors_origins=origins)
 
 
 def _load_resources() -> AppResources:
@@ -166,60 +142,9 @@ def _load_resources() -> AppResources:
         qdrant_client=qdrant_client,
         qdrant_config=qdrant_config,
         generation_config=generation_config,
-        operation_lock=threading.Lock(),
+        operation_lock=threading.BoundedSemaphore(generation_config.concurrency_limit),
         embedding_config=embedding_config,
     )
-
-
-def _safe_filename(filename: str | None) -> str:
-    raw_name = (filename or "upload.pdf").replace("\\", "/").split("/")[-1]
-    cleaned = _SAFE_FILENAME.sub("_", raw_name).strip(" .")
-    if not cleaned:
-        cleaned = "upload.pdf"
-    if not cleaned.lower().endswith(".pdf"):
-        cleaned += ".pdf"
-    return cleaned[:180]
-
-
-async def _save_upload(upload: UploadFile, settings: ApiSettings) -> Path:
-    original_name = (upload.filename or "upload.pdf").replace("\\", "/").split("/")[-1]
-    if Path(original_name).suffix.lower() != ".pdf":
-        raise HTTPException(status_code=415, detail="Only PDF uploads are supported.")
-    filename = _safe_filename(original_name)
-
-    upload_id = uuid.uuid4().hex
-    destination_dir = settings.upload_dir / upload_id
-    destination_dir.mkdir(parents=True, exist_ok=False)
-    destination = destination_dir / filename
-    total = 0
-    prefix = bytearray()
-    try:
-        with destination.open("xb") as output:
-            while True:
-                block = await upload.read(_UPLOAD_CHUNK_BYTES)
-                if not block:
-                    break
-                total += len(block)
-                if total > settings.max_upload_bytes:
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"PDF exceeds the {settings.max_upload_bytes}-byte upload limit.",
-                    )
-                if len(prefix) < 1024:
-                    prefix.extend(block[: 1024 - len(prefix)])
-                output.write(block)
-        if b"%PDF-" not in prefix:
-            raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
-        return destination
-    except Exception:
-        destination.unlink(missing_ok=True)
-        try:
-            destination_dir.rmdir()
-        except OSError:
-            pass
-        raise
-    finally:
-        await upload.close()
 
 
 def _serialize_reference(reference: Any) -> CitationResponse:
@@ -252,7 +177,14 @@ def _list_documents(resources: AppResources) -> list[IndexedDocument]:
         for point in points:
             payload = point.payload or {}
             metadata = payload.get("metadata") or {}
+            filename = metadata.get("source_filename") or Path(
+                str(metadata.get("source", ""))
+            ).name
+            if filename not in SUPPORTED_BOOK_FILENAMES:
+                continue
             document_id = metadata.get("document_id")
+            if document_id not in SUPPORTED_BOOK_DOCUMENT_IDS:
+                continue
             source = metadata.get("source")
             # Without either stored identity, a point cannot safely be assigned
             # to a document, so omit it rather than inventing a grouping.
@@ -264,7 +196,7 @@ def _list_documents(resources: AppResources) -> list[IndexedDocument]:
                 {
                     "document_id": str(document_id) if document_id else None,
                     "source": str(source) if source else None,
-                    "filename": metadata.get("source_filename") or (Path(str(source)).name if source else None),
+                    "filename": filename,
                     "chunk_count": 0,
                     "pages": set(),
                 },
@@ -330,49 +262,29 @@ def create_app(
         config = resources.generation_config
         try:
             async with httpx.AsyncClient(timeout=2.0) as client:
-                response = await client.get(f"{config.base_url.rstrip('/')}/models")
+                response = await client.get(f"{config.base_url.rstrip('/')}/api/tags")
                 response.raise_for_status()
-            generation_state = "available"
+            body = response.json()
+            models = body.get("models") if isinstance(body, dict) else None
+            installed = {
+                str(value)
+                for model in models or []
+                if isinstance(model, dict)
+                for value in (model.get("name"), model.get("model"))
+                if isinstance(value, str)
+            }
+            ollama_state = "available"
+            generation_state = (
+                "available" if config.model_name in installed else "model_missing"
+            )
         except Exception:
+            ollama_state = "unavailable"
             generation_state = "unavailable"
         return HealthResponse(
             status="ok",
             generation_status=generation_state,
-            ollama_status=generation_state,
+            ollama_status=ollama_state,
         )
-
-    @application.post(
-        "/documents/upload",
-        response_model=IngestionResponse,
-        status_code=201,
-        tags=["documents"],
-    )
-    async def upload_document(request: Request, file: UploadFile = File(...)) -> IngestionResponse:
-        stored_path = await _save_upload(file, request.app.state.api_settings)
-        resources: AppResources = request.app.state.resources
-        try:
-            result = await run_in_threadpool(
-                _run_pipeline,
-                resources,
-                ingest_pdf,
-                stored_path,
-            )
-        except (ValueError, FileNotFoundError) as error:
-            stored_path.unlink(missing_ok=True)
-            try:
-                stored_path.parent.rmdir()
-            except OSError:
-                pass
-            raise HTTPException(status_code=422, detail="The PDF could not be processed.") from error
-        except Exception as error:
-            stored_path.unlink(missing_ok=True)
-            try:
-                stored_path.parent.rmdir()
-            except OSError:
-                pass
-            logger.error("PDF ingestion failed (%s)", type(error).__name__)
-            raise HTTPException(status_code=500, detail="PDF ingestion failed.") from error
-        return IngestionResponse(**asdict(result))
 
     @application.get("/documents", response_model=DocumentsResponse, tags=["documents"])
     async def list_indexed_documents(request: Request) -> DocumentsResponse:
@@ -400,12 +312,19 @@ def create_app(
         if not points:
             return None
         metadata = ((points[0].payload or {}).get("metadata") or {})
+        filename = metadata.get("source_filename") or Path(
+            str(metadata.get("source", ""))
+        ).name
+        if (
+            document_id not in SUPPORTED_BOOK_DOCUMENT_IDS
+            or filename not in SUPPORTED_BOOK_FILENAMES
+        ):
+            return None
         return metadata.get("source")
 
     @application.get("/documents/{document_id}/pdf", tags=["documents"])
-    async def get_uploaded_pdf(document_id: str, request: Request) -> FileResponse:
+    async def get_document_pdf(document_id: str, request: Request) -> FileResponse:
         resources: AppResources = request.app.state.resources
-        settings: ApiSettings = request.app.state.api_settings
         try:
             source = await run_in_threadpool(_run_locked, resources, find_document_source, resources, document_id)
         except Exception as error:
@@ -413,15 +332,17 @@ def create_app(
         if not source:
             raise HTTPException(status_code=404, detail="Document not found.")
         path = Path(source).resolve()
-        upload_root = settings.upload_dir.resolve()
-        if not path.is_relative_to(upload_root) or not path.is_file():
+        if (
+            path.suffix.lower() != ".pdf"
+            or not path.is_relative_to(_RAW_PDF_DIR.resolve())
+            or not path.is_file()
+        ):
             raise HTTPException(status_code=404, detail="Stored PDF is unavailable.")
         return FileResponse(path, media_type="application/pdf", filename=path.name)
 
     @application.delete("/documents/{document_id}", tags=["documents"])
     async def delete_indexed_document(document_id: str, request: Request) -> dict[str, Any]:
         resources: AppResources = request.app.state.resources
-        settings: ApiSettings = request.app.state.api_settings
         try:
             source = await run_in_threadpool(_run_locked, resources, find_document_source, resources, document_id)
             if not source:
@@ -441,14 +362,6 @@ def create_app(
                 ),
                 wait=True,
             )
-            path = Path(source).resolve()
-            upload_root = settings.upload_dir.resolve()
-            if path.is_relative_to(upload_root):
-                path.unlink(missing_ok=True)
-                try:
-                    path.parent.rmdir()
-                except OSError:
-                    pass
             return {"deleted": True, "document_id": document_id}
         except HTTPException:
             raise

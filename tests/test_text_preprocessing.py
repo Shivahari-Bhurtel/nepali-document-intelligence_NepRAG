@@ -15,8 +15,7 @@ RAW_PDFS = PROJECT_ROOT / "data" / "raw"
 PDF_FILES = (
     "champa_print.pdf",
     "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
-    "sahityaras-aananda-sataka.pdf",
-    "sahityaras-prithviraj-chauhan.pdf",
+    "munamadan.pdf",
 )
 
 
@@ -96,7 +95,7 @@ class PreprocessTextTests(unittest.TestCase):
 
 
 class RealPdfPreprocessingTests(unittest.TestCase):
-    def test_all_four_loader_outputs_are_preprocessed_without_losing_metadata(self):
+    def test_initial_three_book_loader_outputs_preserve_preprocessing_metadata(self):
         for filename in PDF_FILES:
             with self.subTest(pdf=filename):
                 path = RAW_PDFS / filename

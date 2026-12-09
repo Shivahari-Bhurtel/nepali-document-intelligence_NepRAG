@@ -11,7 +11,13 @@ from langchain_core.embeddings import Embeddings
 
 from neprag.embedding import EMBEDDING_DIMENSION
 from neprag.qdrant_store import QdrantConfig, insert_embedded_chunks, open_qdrant
-from neprag.retrieval import RetrievalResult, rerank_by_lexical_overlap, semantic_search
+from neprag.retrieval import (
+    RetrievalResult,
+    extract_page_number_hint,
+    rerank_by_lexical_overlap,
+    semantic_search,
+    split_multi_part_query,
+)
 
 
 class FixedQueryEmbedding(Embeddings):
@@ -31,8 +37,8 @@ class SemanticSearchTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         root = Path(self.temporary.name)
-        self.pdf_a = root / "book-a.pdf"
-        self.pdf_b = root / "book-b.pdf"
+        self.pdf_a = root / "champa_print.pdf"
+        self.pdf_b = root / "munamadan.pdf"
         self.pdf_a.write_bytes(b"book a")
         self.pdf_b.write_bytes(b"book b")
         self.config = QdrantConfig(storage_path=root / "qdrant", collection_name="retrieval_test")
@@ -49,6 +55,7 @@ class SemanticSearchTests(unittest.TestCase):
                 page_content="दुष्यन्त र शकुन्तलाको भेट आश्रममा हुन्छ।",
                 metadata={
                     "source": str(self.pdf_a),
+                    "source_filename": self.pdf_a.name,
                     "page": 12,
                     "printed_page": "८",
                     "chunk_index": 30,
@@ -60,11 +67,11 @@ class SemanticSearchTests(unittest.TestCase):
             ),
             Document(
                 page_content="पृथ्वीराज चौहानको वीरताको वर्णन।",
-                metadata={"source": str(self.pdf_a), "page": 21, "printed_page": "१७", "chunk_index": 52},
+                metadata={"source": str(self.pdf_a), "source_filename": self.pdf_a.name, "page": 21, "printed_page": "१७", "chunk_index": 52},
             ),
             Document(
                 page_content="बिरुवाले प्रकाश संश्लेषणबाट खाना बनाउँछन्।",
-                metadata={"source": str(self.pdf_b), "page": 2, "printed_page": None, "chunk_index": 4},
+                metadata={"source": str(self.pdf_b), "source_filename": self.pdf_b.name, "page": 2, "printed_page": None, "chunk_index": 4},
             ),
         ]
         vectors = [
@@ -72,8 +79,22 @@ class SemanticSearchTests(unittest.TestCase):
             [0.8, 0.6, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3),
             [-1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3),
         ]
-        insert_embedded_chunks(self.client, chunks[:2], vectors[:2], self.pdf_a, config=self.config)
-        insert_embedded_chunks(self.client, [chunks[2]], [vectors[2]], self.pdf_b, config=self.config)
+        insert_embedded_chunks(
+            self.client,
+            chunks[:2],
+            vectors[:2],
+            self.pdf_a,
+            config=self.config,
+            document_id="0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+        )
+        insert_embedded_chunks(
+            self.client,
+            [chunks[2]],
+            [vectors[2]],
+            self.pdf_b,
+            config=self.config,
+            document_id="be284cf1cbf67cbea643e3c869ef6d577be2229cb88f1d571ea54bc4e2647393",
+        )
 
     def test_empty_collection_returns_no_results(self) -> None:
         results = semantic_search("शकुन्तला को हुन्?", self.client, self.model, config=self.config)
@@ -135,6 +156,86 @@ class SemanticSearchTests(unittest.TestCase):
             [(result.point_id, result.score) for result in first],
             [(result.point_id, result.score) for result in second],
         )
+
+    def test_non_corpus_books_are_excluded_from_search(self) -> None:
+        excluded = Document(
+            page_content="यो बाहिरको पुस्तकको परीक्षण अंश हो।",
+            metadata={
+                "source": str(self.pdf_a.parent / "sahityaras-aananda-sataka.pdf"),
+                "source_filename": "sahityaras-aananda-sataka.pdf",
+                "page": 1,
+                "chunk_index": 1,
+            },
+        )
+        insert_embedded_chunks(
+            self.client,
+            [excluded],
+            [[1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3)],
+            self.pdf_a,
+            config=self.config,
+            document_id="0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+        )
+
+        results = semantic_search(
+            "यो बाहिरको पुस्तकको परीक्षण अंश",
+            self.client,
+            self.model,
+            config=self.config,
+        )
+
+        self.assertEqual(results, [])
+
+    def test_explicit_nepali_page_hint_filters_physical_or_printed_page(self) -> None:
+        self._store_sample_chunks()
+        continuation = Document(
+            page_content="शकुन्तलाले त्यसको जवाफ दिइन्।",
+            metadata={
+                "source": str(self.pdf_a),
+                "source_filename": self.pdf_a.name,
+                "page": 13,
+                "printed_page": "९",
+                "chunk_index": 31,
+                "extraction_method": "ocr",
+            },
+        )
+        insert_embedded_chunks(
+            self.client,
+            [continuation],
+            [[1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3)],
+            self.pdf_a,
+            config=self.config,
+            document_id="0238ea545ea0a1d31d121fb7d6ab0a4b75186432200b854890cf734aa3a4ba32",
+        )
+        self.assertEqual(extract_page_number_hint("पृष्ठ ८ मा भेटबारे बताउनुहोस्"), 8)
+        self.assertEqual(extract_page_number_hint("Page 8: what happened?"), 8)
+        self.assertIsNone(extract_page_number_hint("शकुन्तलालाई कहाँ भेटियो?"))
+
+        results = semantic_search(
+            "पृष्ठ ८ मा दुष्यन्त र शकुन्तलाको भेट कहाँ भयो?",
+            self.client,
+            self.model,
+            page_number_hint=8,
+            config=self.config,
+        )
+
+        self.assertEqual({result.page for result in results}, {12, 13})
+        self.assertEqual({result.printed_page for result in results}, {"८", "९"})
+
+    def test_invalid_page_hint_is_rejected(self) -> None:
+        for value in (0, -1, True, "3"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                semantic_search(
+                    "valid", self.client, self.model, page_number_hint=value, config=self.config
+                )
+
+    def test_multi_part_question_splits_only_clear_independent_clauses(self) -> None:
+        parts = split_multi_part_query(
+            "मदन हलासाको नजिक पुग्दा कति समय बितेको थियो, र मदन गएको कति महिनापछि मुना चिन्ता गर्छिन्?"
+        )
+        self.assertEqual(len(parts), 2)
+        self.assertIn("हलासाको नजिक", parts[0])
+        self.assertIn("कति महिनापछि", parts[1])
+        self.assertEqual(split_multi_part_query("शकुन्तलालाई कहाँ भेटियो?"), ())
 
     def test_minimum_score_filters_low_relevance_and_keeps_citations(self) -> None:
         self._store_sample_chunks()

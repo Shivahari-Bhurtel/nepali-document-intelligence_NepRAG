@@ -4,6 +4,7 @@ import re
 import unicodedata
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from langchain_core.documents import Document
 
@@ -24,14 +25,12 @@ RAW_PDFS = PROJECT_ROOT / "data" / "raw"
 PDF_FILES = (
     "champa_print.pdf",
     "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
-    "sahityaras-aananda-sataka.pdf",
-    "sahityaras-prithviraj-chauhan.pdf",
+    "munamadan.pdf",
 )
 PAGE_COUNTS = {
     "champa_print.pdf": 56,
     "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": 378,
-    "sahityaras-aananda-sataka.pdf": 24,
-    "sahityaras-prithviraj-chauhan.pdf": 231,
+    "munamadan.pdf": 54,
 }
 
 
@@ -237,9 +236,19 @@ class ChunkingUnitTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     ChunkingConfig(size, overlap)
 
+    def test_default_chunk_configuration_can_be_set_through_environment(self):
+        with patch.dict(
+            "os.environ",
+            {"NEPRAG_CHUNK_SIZE": "200", "NEPRAG_CHUNK_OVERLAP": "32"},
+        ):
+            self.assertEqual(ChunkingConfig.from_env(), ChunkingConfig(200, 32))
+        with patch.dict("os.environ", {"NEPRAG_CHUNK_SIZE": "not-a-number"}):
+            with self.assertRaisesRegex(ValueError, "NEPRAG_CHUNK_SIZE"):
+                ChunkingConfig.from_env()
+
 
 class RealPdfChunkingTests(unittest.TestCase):
-    def test_preprocessed_pages_from_all_four_pdfs_are_chunked(self):
+    def test_preprocessed_pages_from_initial_three_books_are_chunked(self):
         for filename in PDF_FILES:
             with self.subTest(pdf=filename):
                 path = RAW_PDFS / filename

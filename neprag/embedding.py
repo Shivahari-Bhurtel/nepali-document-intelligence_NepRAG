@@ -50,9 +50,16 @@ class EmbeddingConfig:
 
     @classmethod
     def from_env(cls) -> EmbeddingConfig:
-        """Read runtime device preference; model and dimensions are fixed."""
+        """Read runtime device and batch preferences; model and dimensions are fixed."""
         device = os.getenv("NEPRAG_EMBEDDING_DEVICE", "auto").strip()
-        return cls(device=device)
+        raw_batch_size = os.getenv(
+            "NEPRAG_EMBEDDING_BATCH_SIZE", str(DEFAULT_BATCH_SIZE)
+        ).strip()
+        try:
+            batch_size = int(raw_batch_size)
+        except ValueError as error:
+            raise ValueError("NEPRAG_EMBEDDING_BATCH_SIZE must be an integer") from error
+        return cls(device=device, batch_size=batch_size)
 
 
 def _select_device(requested: str) -> str:

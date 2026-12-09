@@ -236,10 +236,24 @@ class QdrantStoreTests(unittest.TestCase):
             verify_indexed_chunks(
                 client, [chunk], point_ids, document_id, config
             )
+            with self.assertRaisesRegex(ValueError, "deterministic chunk IDs"):
+                verify_indexed_chunks(
+                    client,
+                    [chunk],
+                    ["00000000-0000-0000-0000-000000000099"],
+                    document_id,
+                    config,
+                )
+            client.set_payload(
+                collection_name=config.collection_name,
+                payload={"page_content": "गलत पाठ"},
+                points=point_ids,
+                wait=True,
+            )
             with self.assertRaisesRegex(RuntimeError, "text mismatch"):
                 verify_indexed_chunks(
                     client,
-                    [Document(page_content="गलत पाठ", metadata=chunk.metadata)],
+                    [chunk],
                     point_ids,
                     document_id,
                     config,
