@@ -6,7 +6,7 @@ import type {
   IngestionResponse,
 } from "./types";
 
-const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 export const API_BASE_URL = configuredBaseUrl.replace(/\/+$/, "");
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 

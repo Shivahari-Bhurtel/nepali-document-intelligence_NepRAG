@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,8 +12,9 @@ from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
-from neprag.api import ApiSettings, AppResources, create_app
+from neprag.api import ApiSettings, AppResources, _load_resources, create_app
 from neprag.context_builder import ContextReference
+from neprag.embedding import EMBEDDING_DIMENSION, EMBEDDING_MODEL
 from neprag.generation import GenerationConfig, GenerationConnectionError
 from neprag.pipeline import IngestionResult, QuestionAnswerResult
 from neprag.qdrant_store import QdrantConfig
@@ -67,7 +69,29 @@ class ApiTests(unittest.TestCase):
         self.client.__exit__(None, None, None)
         self.temp_dir.cleanup()
 
-    def test_health_reports_ollama_availability_without_details(self) -> None:
+    def test_startup_uses_fixed_nepali_embedding_and_versioned_collection(self) -> None:
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "NEPRAG_QDRANT_COLLECTION": "api_chunks",
+                    "NEPRAG_QDRANT_COLLECTION_VERSION": "v3",
+                },
+            ),
+            patch("neprag.api.load_embedding_model", return_value=object()) as load_embedding,
+            patch("neprag.api.open_qdrant", return_value=Mock()) as open_store,
+        ):
+            resources = _load_resources()
+
+        self.assertEqual(resources.embedding_config.model_name, EMBEDDING_MODEL)
+        self.assertEqual(resources.embedding_config.vector_size, EMBEDDING_DIMENSION)
+        self.assertIs(load_embedding.call_args.args[0], resources.embedding_config)
+        self.assertEqual(resources.qdrant_config.collection_name, "api_chunks_v3")
+        self.assertEqual(resources.qdrant_config.vector_size, EMBEDDING_DIMENSION)
+        self.assertEqual(resources.qdrant_config.embedding_model, resources.embedding_config.model_name)
+        open_store.assert_called_once_with(resources.qdrant_config)
+
+    def test_health_reports_local_generation_server_availability(self) -> None:
         class FakeResponse:
             def raise_for_status(self) -> None:
                 return None
@@ -84,14 +108,21 @@ class ApiTests(unittest.TestCase):
 
             async def get(self, url: str):
                 self_url = url
-                if "api/tags" not in self_url:
+                if "127.0.0.1:9931/v1/models" not in self_url:
                     raise AssertionError("health check used an unexpected URL")
                 return FakeResponse()
 
         with patch("neprag.api.httpx.AsyncClient", FakeAsyncClient):
             response = self.client.get("/health")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok", "ollama_status": "available"})
+        self.assertEqual(
+            response.json(),
+            {
+                "status": "ok",
+                "generation_status": "available",
+                "ollama_status": "available",
+            },
+        )
 
     def test_upload_saves_pdf_and_returns_pipeline_statistics(self) -> None:
         result = IngestionResult(
@@ -149,7 +180,7 @@ class ApiTests(unittest.TestCase):
             source_references=(item,),
             retrieved_results=(),
             retrieval_metadata={"top_k": 5, "source_filter": "/library/test.pdf"},
-            model_name="qwen3:4b",
+            model_name=GenerationConfig().model_name,
             response_metadata={"done": True},
         )
         with (
@@ -201,11 +232,11 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(performance_log.call_args.kwargs["outcome"], "failed")
         with patch(
             "neprag.api.answer_question",
-            side_effect=GenerationConnectionError("private Ollama details"),
+            side_effect=GenerationConnectionError("private llama.cpp details"),
         ):
             unavailable = self.client.post("/chat", json={"question": "hello"})
         self.assertEqual(unavailable.status_code, 503)
-        self.assertNotIn("private Ollama details", unavailable.text)
+        self.assertNotIn("private llama.cpp details", unavailable.text)
 
     def test_document_listing_groups_available_qdrant_metadata(self) -> None:
         point1 = SimpleNamespace(

@@ -64,6 +64,7 @@ vector_stores/
 vector_db/
 chroma/
 data/qdrant/
+data/ingestion_cache/
 data/uploads/
 data/vector_store/
 data/embeddings/

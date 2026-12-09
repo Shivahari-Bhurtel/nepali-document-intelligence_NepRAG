@@ -9,8 +9,9 @@ from pathlib import Path
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 
+from neprag.embedding import EMBEDDING_DIMENSION
 from neprag.qdrant_store import QdrantConfig, insert_embedded_chunks, open_qdrant
-from neprag.retrieval import semantic_search
+from neprag.retrieval import RetrievalResult, rerank_by_lexical_overlap, semantic_search
 
 
 class FixedQueryEmbedding(Embeddings):
@@ -34,11 +35,9 @@ class SemanticSearchTests(unittest.TestCase):
         self.pdf_b = root / "book-b.pdf"
         self.pdf_a.write_bytes(b"book a")
         self.pdf_b.write_bytes(b"book b")
-        self.config = QdrantConfig(
-            storage_path=root / "qdrant", collection_name="retrieval_test", vector_size=3
-        )
+        self.config = QdrantConfig(storage_path=root / "qdrant", collection_name="retrieval_test")
         self.client = open_qdrant(self.config)
-        self.model = FixedQueryEmbedding([1.0, 0.0, 0.0])
+        self.model = FixedQueryEmbedding([1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3))
 
     def tearDown(self) -> None:
         self.client.close()
@@ -68,7 +67,11 @@ class SemanticSearchTests(unittest.TestCase):
                 metadata={"source": str(self.pdf_b), "page": 2, "printed_page": None, "chunk_index": 4},
             ),
         ]
-        vectors = [[1.0, 0.0, 0.0], [0.8, 0.6, 0.0], [-1.0, 0.0, 0.0]]
+        vectors = [
+            [1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3),
+            [0.8, 0.6, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3),
+            [-1.0, 0.0, 0.0] + [0.0] * (EMBEDDING_DIMENSION - 3),
+        ]
         insert_embedded_chunks(self.client, chunks[:2], vectors[:2], self.pdf_a, config=self.config)
         insert_embedded_chunks(self.client, [chunks[2]], [vectors[2]], self.pdf_b, config=self.config)
 
@@ -76,6 +79,11 @@ class SemanticSearchTests(unittest.TestCase):
         results = semantic_search("शकुन्तला को हुन्?", self.client, self.model, config=self.config)
         self.assertEqual(results, [])
         self.assertEqual(self.model.queries, ["शकुन्तला को हुन्?"])
+
+    def test_query_uses_same_conservative_preprocessing_as_indexed_text(self) -> None:
+        query = "  e\u0301   नेपाली\t पाठ  "
+        semantic_search(query, self.client, self.model, config=self.config)
+        self.assertEqual(self.model.queries, ["é नेपाली पाठ"])
 
     def test_top_k_ranking_and_citations_are_preserved(self) -> None:
         self._store_sample_chunks()
@@ -127,6 +135,46 @@ class SemanticSearchTests(unittest.TestCase):
             [(result.point_id, result.score) for result in first],
             [(result.point_id, result.score) for result in second],
         )
+
+    def test_minimum_score_filters_low_relevance_and_keeps_citations(self) -> None:
+        self._store_sample_chunks()
+        results = semantic_search(
+            "पृथ्वीराज चौहानबारे बताउनुहोस्",
+            self.client,
+            self.model,
+            top_k=10,
+            minimum_score=0.9,
+            config=self.config,
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].page, 12)
+        self.assertGreaterEqual(results[0].score, 0.9)
+
+    def test_rejects_invalid_minimum_score(self) -> None:
+        for value in (-1.01, 1.01, float("nan"), float("inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                semantic_search(
+                    "valid", self.client, self.model, minimum_score=value, config=self.config
+                )
+
+    def test_local_lexical_reranker_promotes_matching_nepali_evidence(self) -> None:
+        unrelated = RetrievalResult(
+            page_content="चम्पाको घरपरिवारको अर्को प्रसङ्ग।", source="a.pdf", page=28,
+            printed_page=None, chunk_index=1, extraction_method="ocr",
+            extraction_quality=None, review_required=True, quality_flags=[], score=0.84,
+            metadata={}, point_id="unrelated",
+        )
+        relevant = RetrievalResult(
+            page_content="उनी फिल्मका गाना ऐनाअगाडि गुनगुनाइरहन्थिन्।", source="a.pdf", page=30,
+            printed_page=None, chunk_index=2, extraction_method="ocr",
+            extraction_quality=None, review_required=True, quality_flags=[], score=0.78,
+            metadata={}, point_id="relevant",
+        )
+        ranked = rerank_by_lexical_overlap(
+            "फिल्मका गाना कहाँ गुनगुनाउँथिन्?", [unrelated, relevant], weight=0.12
+        )
+        self.assertEqual(ranked[0].point_id, "relevant")
+        self.assertEqual(ranked[0].score, 0.78)
 
     def test_rejects_empty_query_invalid_top_k_and_bad_query_vector(self) -> None:
         for query, top_k in (("  ", 3), ("valid", 0), ("valid", -1)):

@@ -143,9 +143,9 @@ export function Sidebar({
 
   const statusLabel =
     apiStatus === "online"
-      ? "API & Ollama ready"
-      : apiStatus === "ollama-offline"
-        ? "API ready · Ollama offline"
+      ? "API & llama.cpp ready"
+      : apiStatus === "generation-offline"
+        ? "API ready · llama.cpp offline"
         : apiStatus === "checking"
           ? "Connecting…"
           : "API offline";

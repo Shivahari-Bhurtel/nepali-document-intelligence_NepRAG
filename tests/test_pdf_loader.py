@@ -131,6 +131,33 @@ class LoaderHelperTests(unittest.TestCase):
             self.assertEqual(document.metadata["page"], 1)
             self.assertFalse(document.metadata["review_required"])
 
+    def test_reuses_native_text_from_quality_scan(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "native-pages.pdf"
+            pdf = pymupdf.open()
+            for page_number in range(3):
+                page = pdf.new_page()
+                page.insert_text((72, 72), f"Native page {page_number + 1}")
+            pdf.save(path)
+            pdf.close()
+
+            from neprag import pdf_loader
+
+            original_read = pdf_loader._read_native_text
+            with patch(
+                "neprag.pdf_loader._read_native_text", wraps=original_read
+            ) as read_native_text:
+                documents = load_pdf(path)
+
+            self.assertEqual(read_native_text.call_count, len(documents))
+            self.assertEqual(
+                [document.page_content for document in documents],
+                ["Native page 1", "Native page 2", "Native page 3"],
+            )
+            self.assertEqual(
+                [document.metadata["page"] for document in documents], [1, 2, 3]
+            )
+
     def test_ocr_page_records_folio_and_review_flag(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             path = Path(temporary_directory) / "drawn-page.pdf"
@@ -158,9 +185,10 @@ class LoaderHelperTests(unittest.TestCase):
             self.assertEqual(document.metadata["extraction_method"], "ocr")
             self.assertEqual(document.metadata["extraction_quality"], "ocr_needs_review")
             self.assertTrue(document.metadata["review_required"])
-            self.assertEqual(len(timings), 1)
-            self.assertEqual(timings[0][0], "ocr_seconds")
-            self.assertGreaterEqual(timings[0][1], 0)
+            timing_fields = dict(timings)
+            self.assertIn("native_text_profile_seconds", timing_fields)
+            self.assertIn("page_document_build_seconds", timing_fields)
+            self.assertGreaterEqual(timing_fields["ocr_seconds"], 0)
 
     def test_ocr_failure_is_reported(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

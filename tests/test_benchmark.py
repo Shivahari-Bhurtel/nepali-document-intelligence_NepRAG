@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.run_qa_benchmark import (
     _load_dataset,
+    _citations_match_sources,
     _percentile,
     _retrieval_hit,
 )
@@ -40,6 +41,25 @@ class BenchmarkHelperTests(unittest.TestCase):
     def test_percentile_uses_nearest_rank_for_small_samples(self) -> None:
         self.assertEqual(_percentile([4.0, 1.0, 3.0, 2.0], 0.50), 2.0)
         self.assertEqual(_percentile([4.0, 1.0, 3.0, 2.0], 0.95), 4.0)
+
+    def test_citations_must_match_a_retrieved_reference_and_page(self) -> None:
+        references = [
+            {"reference_id": 1, "source": "/a.pdf", "physical_page": 4}
+        ]
+        self.assertTrue(_citations_match_sources(references, references))
+        self.assertFalse(
+            _citations_match_sources(
+                [{"reference_id": 2, "source": "/a.pdf", "physical_page": 4}],
+                references,
+            )
+        )
+        self.assertFalse(
+            _citations_match_sources(
+                [{"reference_id": 1, "source": "/a.pdf", "physical_page": 99}],
+                references,
+            )
+        )
+        self.assertFalse(_citations_match_sources([], references))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,981 @@
+{
+  "collection": "neprag_chunks_nepali_v1",
+  "embedding_model": "premmm/nepali-embedder-v1",
+  "items": [
+    {
+      "answerable": true,
+      "category": "direct-factual",
+      "expected_answer": "ऐनाअगाडि",
+      "expected_evidence": [
+        {
+          "chunk_index": 76,
+          "evidence": "उनी फिल्मका गाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्",
+          "physical_page": 30,
+          "source_filename": "champa_print.pdf"
+        }
+      ],
+      "id": "champa-mirror-song",
+      "latency_seconds": 0.21857095399900572,
+      "qdrant_retrieval_seconds": 0.010039231998234754,
+      "query_embedding_seconds": 0.20831805800116854,
+      "question": "चम्पाले फिल्मका गाना कहाँ गुनगुनाउँथिन्?",
+      "recall_at_1": false,
+      "recall_at_3": false,
+      "recall_at_5": false,
+      "relevant_rank": 6,
+      "top_results": [
+        {
+          "chunk_index": 73,
+          "extraction_method": "ocr",
+          "passage_preview": "केटाकेटीद्वारा मास्टरसँग सोध्न पठाइन्‌ | उसले माने\nबताइदियो- 'स्वतन्त्रता' । स्वतन्त्रताको पूरा अर्थ चम्पालाई थाहा थिएन,\nजस्तो धेरै स्वतन्त्रताको नारा लगाउने मनुष्यहरूलाई पनि ।\n\nउनले वृषिन्‌ स्वामीजीले उनलाई अमलेख गरिदिएका रहेछन्‌\nतर यो अमल",
+          "physical_page": 28,
+          "point_id": "622e1a05-04ab-55b2-9377-bb0a0efc84d7",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.8212596030448368,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 89,
+          "extraction_method": "ocr",
+          "passage_preview": "पसिरहन\nहुन्छ? लोग्नेलाई त्यस्तो छ भनेपछि ! मार्लिस्‌ तेरो लोग्नेलाई,\nथाहा छ?\"\n\n“कस्तो साहित पन्या' !”\n\n“चम्पू ! ल आइज अचार पार्नु छ।”\n\n“हवस्‌ \"\n\nचम्पाको गाला वसन्तपुर भयो ।\n\nउनको जीवनको प्रथम पौरुष स्पर्श किसलयकपोलमा पाएर\nउनलाई अनौठो, असजिल",
+          "physical_page": 34,
+          "point_id": "6ab2eb37-4efe-5d4d-8ad7-9414c1d796fa",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.7801957228200741,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 143,
+          "extraction_method": "ocr",
+          "passage_preview": "'\nमेरा आँखा पित्तले कुहिएर झन्या' छन्‌ रे ! बाबा ! यो कुन शहरियाकी\nपाडी आइलागेकी हो नि! मेरी आमाले यसरी गाली गमः्या' थिइनन्‌\nमलाई | मेरी सौताले यस्तो सराप्या' थिइन नि मलाई ।”\n\nबस, रडाको चल्यो | आइन्‌ TS ज्येठानी | आइन्‌ माहिली\nदेवरानी । पसी",
+          "physical_page": 53,
+          "point_id": "0ee85c4c-9a39-5f3d-919c-fbc509e8d538",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.7798975725799768,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 131,
+          "extraction_method": "ocr",
+          "passage_preview": "|\n\nचम्पालाई घर टिकिसक्नुको भएन । “कस्तो घर ! कुरा फौड्या'\nछन्‌ फाँडचा' छन्‌ । कस्ता सवासिनीमान्छेहरू छि. ... एउटा बाजे\nआँखामा हाले पनि नविभझाउनेजस्ता नभा' भे त भो?\n\nचम्पाको जीवनस्वप्न, स्वर्णमहल हावामा बेपत्ता थियो । उनलाई\nएक आशा थिएन, एक भ",
+          "physical_page": 49,
+          "point_id": "ecf128b2-7929-5a01-896e-b78e00cfc412",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.7766811887761546,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 79,
+          "extraction_method": "ocr",
+          "passage_preview": "यसपछि ठस्केझेँ कसैलाई नहेरेझेँ चम्पा सास्‌ को\nकोठाभित्र पसिन्‌ | सासूको दर्शन गरेर एक कुनामा बसेर अलग्ग\nचारक्‌नै गाँस्न थालिन्‌ | बराबर पात जोडसँग च्यात्तथिन्‌ रिसले ।\nपाख्रा जर्किन्थे |\n\nतब सास्‌ ले मुख फोरिन्‌, “T, बया हो तेरो चाला\nआजकल ?",
+          "physical_page": 31,
+          "point_id": "b154340f-b392-5c09-8fcc-68b04a755598",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.7748889391550121,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "passage_preview": "अध्याय ३\n\nचम्पालाई ठाँट, सिँगार खूब पारिरहनुपर्दथ्यो | उनी फिल्मका\nगाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्‌ । उनको\nझकिभझकाउपनाउपर सासूबुहारीहरूको बराबर टीकाटिप्पणी भइरहन्थ्यो |\n\n\"आँखीभौं सिसाकलमले लेख्या' जस्तो हुन्छ कसैको ता”\nसास्‌ले टिपि",
+          "physical_page": 30,
+          "point_id": "b3ef5c38-1c4a-51ba-b5c8-de8159318d86",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.7738188062070214,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 93,
+          "extraction_method": "ocr",
+          "passage_preview": "जोडाजोडी मिलेर कति टडिखेल डुल्न जान्छन्‌, आफ्नो त्यति पनि\nछैन कोठाभित्र पसी रे । किन नपस्नु त कोठामा ?\n\nबिनसित्तिको बृहार्तन ! पहाडिया सास्‌ ता नपरोस्‌ छि:\nकसैलाई | के जखडबन्धी | फलामे बोलीले बैंसको आङ कस्ने\ne ! धोती चुन्न, दोलाईँ पट्टघाउन,",
+          "physical_page": 36,
+          "point_id": "15b4e732-1b1c-5c4e-87b7-5ee11a5b61a8",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.7522597914112847,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 103,
+          "extraction_method": "ocr",
+          "passage_preview": "? बस न एकछिन | मसँग रिसाएर हो कि? किन आज केही\nपनि नबोलेकी ?”\n\nचम्पाले फर्केर मसिनो स्वरले भनिन्‌, “नबोनल्दा त यस्तो छ\nआर्कालाई | म जाउँ क्यार !”\n\nरामकान्तले आफ्नी पत्नीको सौन्दर्य र शीलको मनमन फरशस्त\nकदर गरिरहेका थिए- \"निर्दोष, यति सुन्दरी,",
+          "physical_page": 39,
+          "point_id": "febeab48-dc31-5ae7-8e35-8eb56426b108",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.7498701003867192,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 127,
+          "extraction_method": "ocr",
+          "passage_preview": "चम्पाले अरूहरूलाई पनि आफूले बुझेका क्राको सङ्केत\nदिइन्‌ । दुई-चार रोज, हप्ता, पक्ष, एक मास खोजतलासमा बिते ।\nअर्को महिना चिठीको प्रतीक्षामा व्यर्थ तीस पङ्खमा उडेर पश्चिम\nगयो । त्यसपछि केवल निराशाले रामकान्त अधिकारीको मैतीदेवीको\nघरमा बास गर्न",
+          "physical_page": 48,
+          "point_id": "7c07c75c-9263-5144-9cf4-12a2b348f51b",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.7440714065057363,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 102,
+          "extraction_method": "ocr",
+          "passage_preview": "छलछाम ल्‌ूकाउनको कोशिशले गरेको अपाकृतता स्वामीजीको\nसामून्ते छाइरहेको थियो ।\n\nचम्पा बिलकुल 'लाटीजस्ती भएर॑, खसक्क परेर, पतिदेवको अगाडि\nजमिनमा बाँखा झुकाएर खडी रहिन्‌ ।\n\nउनको मनको मुटुले समालोचना गरिरहेको थियो जस्तो\nरोबर्ट मन्टगोमेरीको समालोच",
+          "physical_page": 39,
+          "point_id": "b0347f90-7b59-5eb3-a065-56669a77d6b0",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.740381058460423,
+          "source_filename": "champa_print.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "paraphrased",
+      "expected_answer": "फिल्मका गाना गुनगुनाइरहन्थिन्",
+      "expected_evidence": [
+        {
+          "chunk_index": 76,
+          "evidence": "उनी फिल्मका गाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्",
+          "physical_page": 30,
+          "source_filename": "champa_print.pdf"
+        }
+      ],
+      "id": "champa-mirror-paraphrase",
+      "latency_seconds": 0.010233089000394102,
+      "qdrant_retrieval_seconds": 0.00293019600212574,
+      "query_embedding_seconds": 0.007109618003596552,
+      "question": "ऐनाअगाडि चम्पा के गरिरहेकी हुन्थिन्?",
+      "recall_at_1": false,
+      "recall_at_3": true,
+      "recall_at_5": true,
+      "relevant_rank": 2,
+      "top_results": [
+        {
+          "chunk_index": 79,
+          "extraction_method": "ocr",
+          "passage_preview": "यसपछि ठस्केझेँ कसैलाई नहेरेझेँ चम्पा सास्‌ को\nकोठाभित्र पसिन्‌ | सासूको दर्शन गरेर एक कुनामा बसेर अलग्ग\nचारक्‌नै गाँस्न थालिन्‌ | बराबर पात जोडसँग च्यात्तथिन्‌ रिसले ।\nपाख्रा जर्किन्थे |\n\nतब सास्‌ ले मुख फोरिन्‌, “T, बया हो तेरो चाला\nआजकल ?",
+          "physical_page": 31,
+          "point_id": "b154340f-b392-5c09-8fcc-68b04a755598",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.82265455342534,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "passage_preview": "अध्याय ३\n\nचम्पालाई ठाँट, सिँगार खूब पारिरहनुपर्दथ्यो | उनी फिल्मका\nगाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्‌ । उनको\nझकिभझकाउपनाउपर सासूबुहारीहरूको बराबर टीकाटिप्पणी भइरहन्थ्यो |\n\n\"आँखीभौं सिसाकलमले लेख्या' जस्तो हुन्छ कसैको ता”\nसास्‌ले टिपि",
+          "physical_page": 30,
+          "point_id": "b3ef5c38-1c4a-51ba-b5c8-de8159318d86",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.8155697813690782,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 12,
+          "extraction_method": "ocr",
+          "passage_preview": "नातिनी चम्पा भित्र पसिन्‌ | बूढाले\nऐना हेर्न लागेको देखेर उनलाई बडो आश्चर्य लाग्यो । त्यस्तो\nबूढो मान्छेले किन ऐना हेत्या' होला ? के मजा लाग्दो होला,\n\nबाजेको समीपमा पुगेर १२ वर्षकी मीठी चम्पाले बोलिन्‌,\"हैन\nहजूरबुबा | हजुरलाई पनि ऐना हेर्न ",
+          "physical_page": 8,
+          "point_id": "4f1d58a5-385f-56e5-8982-538278f19610",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.8086535608680365,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 90,
+          "extraction_method": "ocr",
+          "passage_preview": "“अँ, मार्दैनन्‌ आर्कालाई !\"\n\n\"कसले मार्ने ?”\n\n\"कुन्नि त । खुर्सानीको हातले गाला मुसारिछु भन्छु । माथि\nज्येठानी-देवरानीहरूको आँखा त्यस्तो सियोजस्तो & ।”\n\nचम्पा गएर ऐनामा गालाको परीक्षा गर्न लागिन्‌, के लाग्या' छ र !\n\n\"के ? के ? ओहो! छुँदैमा ",
+          "physical_page": 35,
+          "point_id": "f4d89bfa-2f4e-5857-bcf3-1817c2d1c430",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.807666003333187,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 17,
+          "extraction_method": "ocr",
+          "passage_preview": "घुँघरदार शिर हल्लाइन्‌, “भोक लागेपछि चोर्दैन त ? विरालोले\nपनि चोर्छ | सबले पढ्न, खान नपाएपछि बदमाश किन हुँदैनन्‌\nत क .. .. हाम्रो दूघ ल्याउने कसाहीको छोरो दिनभरि गुच्चा खेल्छ,\nबाबै ! ” ;\n\nचम्पाको कुरा गराइमा माधुर्य मात्र होइन, चातुरी तथा ग",
+          "physical_page": 10,
+          "point_id": "58e70631-09c3-545c-9da8-7a59fac2313a",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.8042725836254128,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 93,
+          "extraction_method": "ocr",
+          "passage_preview": "जोडाजोडी मिलेर कति टडिखेल डुल्न जान्छन्‌, आफ्नो त्यति पनि\nछैन कोठाभित्र पसी रे । किन नपस्नु त कोठामा ?\n\nबिनसित्तिको बृहार्तन ! पहाडिया सास्‌ ता नपरोस्‌ छि:\nकसैलाई | के जखडबन्धी | फलामे बोलीले बैंसको आङ कस्ने\ne ! धोती चुन्न, दोलाईँ पट्टघाउन,",
+          "physical_page": 36,
+          "point_id": "15b4e732-1b1c-5c4e-87b7-5ee11a5b61a8",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.8039854610667964,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 103,
+          "extraction_method": "ocr",
+          "passage_preview": "? बस न एकछिन | मसँग रिसाएर हो कि? किन आज केही\nपनि नबोलेकी ?”\n\nचम्पाले फर्केर मसिनो स्वरले भनिन्‌, “नबोनल्दा त यस्तो छ\nआर्कालाई | म जाउँ क्यार !”\n\nरामकान्तले आफ्नी पत्नीको सौन्दर्य र शीलको मनमन फरशस्त\nकदर गरिरहेका थिए- \"निर्दोष, यति सुन्दरी,",
+          "physical_page": 39,
+          "point_id": "febeab48-dc31-5ae7-8e35-8eb56426b108",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.8009146126630936,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 97,
+          "extraction_method": "ocr",
+          "passage_preview": "गान, न नाच, न भावना, हकि हाम्रो नेपाली जीवन ?'\nचम्पाको हृदय सपनादार छिटो हृदय थियो जस्तो बैंसमा हरेक\nस्वस्थ युवतीको हुनुपर्दछ | यस बेलामा जस्तो झनक्क रिस कहिल्यै\nउठ्दैन | यस बेलामा जस्तो असन्तोष हृदयमा कहिल्यै पैदा\nहुँदैन। परिस्थिति आफ्नो इ",
+          "physical_page": 37,
+          "point_id": "9fec4e60-dd0e-5e70-ae48-956aa950c2d6",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.7938544084110735,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 127,
+          "extraction_method": "ocr",
+          "passage_preview": "चम्पाले अरूहरूलाई पनि आफूले बुझेका क्राको सङ्केत\nदिइन्‌ । दुई-चार रोज, हप्ता, पक्ष, एक मास खोजतलासमा बिते ।\nअर्को महिना चिठीको प्रतीक्षामा व्यर्थ तीस पङ्खमा उडेर पश्चिम\nगयो । त्यसपछि केवल निराशाले रामकान्त अधिकारीको मैतीदेवीको\nघरमा बास गर्न",
+          "physical_page": 48,
+          "point_id": "7c07c75c-9263-5144-9cf4-12a2b348f51b",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.7861181391499689,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 105,
+          "extraction_method": "ocr",
+          "passage_preview": "मसँग कुरा गरिरहनको सल्लाहनीयताउपर चिन्तित छन्‌ ।'\n\nयी बिचारले चम्पा तुरुन्त ढोकाको फग्ल्याँटो उघारेर खुरुक्क\nबाहिर निस्किहालिन्‌, जस्तो ती युवतीहरू गर्दछन्‌ जो स्वामीलाई\nकहिलेकहिले निराश पार्न या कज्याउन चाहन्छन्‌ |\n\n\"ए। ए चम्पा !” सचेत राम",
+          "physical_page": 40,
+          "point_id": "158eeb64-fe1a-5f90-8cb0-a9bb6729fed1",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.7772967821974421,
+          "source_filename": "champa_print.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "character-location",
+      "expected_answer": "वनमा परीसँग",
+      "expected_evidence": [
+        {
+          "chunk_index": 158,
+          "evidence": "सपनामा वनमा परीसँग",
+          "physical_page": 89,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        }
+      ],
+      "id": "shakuntala-dream-setting",
+      "latency_seconds": 0.015746108001621906,
+      "qdrant_retrieval_seconds": 0.004599928000970976,
+      "query_embedding_seconds": 0.010957559999951627,
+      "question": "शकुन्तला सपनामा कहाँ थिइन्?",
+      "recall_at_1": false,
+      "recall_at_3": true,
+      "recall_at_5": true,
+      "relevant_rank": 2,
+      "top_results": [
+        {
+          "chunk_index": 661,
+          "extraction_method": "ocr",
+          "passage_preview": "झट्ट शकुन्तला नयनले \"को हो” भनी सत्त्वर ।\nहेरी शान्त भए घधिएन त्यसमा त्यो प्रेम टूना तर ॥\nके जित्वे सुरदेशका लघुपुरी त्यो मोहनी सुन्दर ।\nबिर्से तैपनि त्यो वियोग अघिको ती स्वर्गमा भै तर ॥\n(सि५)\nप्रशंसा गरी नृत्यको बात घेर ।\nगरी फर्किए भूप हा",
+          "physical_page": 358,
+          "point_id": "be45fe53-57f6-5337-96a1-ad6274e24fa8",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.62055365439704,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 158,
+          "extraction_method": "ocr",
+          "passage_preview": "शब्द शकुन्तला शिशुपना बाँकी रहेकी अझ ।\n“कस्तो रात सफा छ हेर्नु त हवस्‌” भन्छिन्‌ दुवै हातले ॥\nबृढा हात मुसारिए घुँघरमा ती बान्किला माघमा ।\nभन्छन्‌ \"रात सफा भएर न त्यहाँ छन्‌ खान क्यै पातमा ॥\"\n(३७)\nफाँको सत्तु लगाउँदी वदनका कूना सफा पार्दछिन",
+          "physical_page": 89,
+          "point_id": "72913d63-e849-5faa-8b4f-758ede26e186",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.6158868158724222,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 376,
+          "extraction_method": "ocr",
+          "passage_preview": "“कुशल नै छ के वनपरीहरू ?\nवन घुमी घुमी चट्ट भेट भो ॥\nहृदयमा भयो अति प्रसन्नता ।\nअति उराठमा पो धिएँ म ता ॥”\"\n(१७२)\nभाव चित्तका सब छिपाउँदी ।\nनजर हैर्दछिन्‌ ती शकुन्तला ॥\nचकितलोचनी विनत चारुता ।\nकुसुम झाँगको आड खोज्दछिन्‌ N\n(१७३)\nदिल खुलेसरी स",
+          "physical_page": 204,
+          "point_id": "6375a03c-9b21-5f6a-b077-ca1d669aeea9",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.6098813528409643,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 374,
+          "extraction_method": "ocr",
+          "passage_preview": "जसै शरमले गरी कमलपात च्यातृसरि |\nबनिन्‌ मृदु शकुन्तला त्वरित चारु सर्छिन्‌ अघि ॥\nझपक्कसित छोप्दछिन्‌ कमलपात खोसीकन । -\nदुवै नजर छौोप्दछिन्‌ तन शकन्तला शोभन ॥\n(१६६)\nपढीकन सुनाउँछिन्‌ मृद्‌ रहस्यको लालिमा |\n'म जो भनिनछु हुनी, निठुर हुन्छ सोही",
+          "physical_page": 203,
+          "point_id": "e50119ff-2db6-5eed-afbc-de1c6b9ef4d5",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.5929686549375057,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 157,
+          "extraction_method": "ocr",
+          "passage_preview": "आयो हेर कुटी नजीक तिनमा मानो अँगालो दिन ।\nहुँदो प्रफुल्लवनमा पर्दा हँसीलो प्रभा ॥\nनली बु सुन्दर सफा मानो छ पुस्यी त्यहाँ ।\nबास्ना नै जसको छ शान्ति , आनन्द नै रूप छ।॥\n(३४)\n“हामी हौं प्रथमप्रभा प्रकृतिका सर्वस्व जादूगरी ।\nट्ना चारमुखी महा नृप",
+          "physical_page": 89,
+          "point_id": "5e051c85-c200-568e-a983-3e260fd42af8",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.584446698540375,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 305,
+          "extraction_method": "ocr",
+          "passage_preview": "तन चनल्दछिन्‌ मृद्‌ शानले |\nअनि सोड्छिन्‌ \"तल आउनी ?\nजब पूर्वका रविको यश ।\nसपना हँदोछ दिशा दश ॥”\n| (४७)\nनखरे बनी अघि सर्दछिन्‌ ।\n\"भन आज सत्य शकुन्तला ॥\nसपना कुनै मनको मिटी ।\nछ प्रकाशिता नभ-मञ्जुला ?\nम टुनाहरू पनि जान्दछु ।\nयस रातमा बिउँझै ब",
+          "physical_page": 168,
+          "point_id": "dc8fc43c-c47a-50e5-b9db-589de0eaf77b",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.5834251410915997,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 147,
+          "extraction_method": "ocr",
+          "passage_preview": "अष्टम सर्ग\nविषिनबीच छन्‌ ती शकुन्तला |\nकुसुम-कोपिला कान्त-कुन्तला ॥\nचपले चालकी दीर्घलोचनी ।\nललित लालिमा-युक्त मोहनी ॥\n(१)\nवदन बान्किलो हास्य सुन्दर ।\nविहगगानकी मन्जुमन्दिर ॥\n_ 7 प्रवानका, ओठ पातला |\nदशवसन्तकी दिव्य पातला ॥\n' (),\nसलिलकेलिकी ",
+          "physical_page": 83,
+          "point_id": "28a8e813-48ce-5154-9bb4-dc7fc5d89126",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.5774069228059816,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 356,
+          "extraction_method": "ocr",
+          "passage_preview": "त्यहाँ अब शकुन्तला कर कपोलमा दीकन |\nकुना तल भडाउँदी मखमली हरा शास्यमा ॥\nधुँगासरि कपोलको मृदुल भार धामीकन |\nझरेर मूृद्‌ केशका गहन कृष्ण शोभा तल ॥\nछिपेसरि शशी यसो घनविषे उता फर्किँदी ।\nबनी मधुर सूचना छविपछाडि नै e\nसलक्क कलिली कटी लचक लिन्छ आँ",
+          "physical_page": 194,
+          "point_id": "e4fc4607-ee8a-5080-b914-cc5d647a3637",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.5632566200167919,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 381,
+          "extraction_method": "ocr",
+          "passage_preview": "षोडश सर्ग\nशकुन्तला विवाह\n(प्रहर्षिणी)\nलज्जाका सित पहिले बनी \"अबोला |\nहि लागम्चा ती दृग छविला शिखारु काला ॥\nबोल्नाको सरस सिकेर @y थोर ।\nहाँस्दा छन्‌ अलि अलि मन्द मुस्किएर ॥\n१)\nजो भाषा छ अधरबीच नन्द बन्दी ।\nआच्छुन्ना सुमदिल भित्र % सुगन्धी ॥\n",
+          "physical_page": 207,
+          "point_id": "f77fcd49-27c9-5bba-8af7-9e09041aa368",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.5564791830490887,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 242,
+          "extraction_method": "ocr",
+          "passage_preview": "यति भनी भई मुदुलाधरा |\nत्रदश् पहितारर मुस्किदिइन्‌ बरी ॥\nत्रिदशकी दुहितासरि -\nकन गरी दिनकी महिमासरि ॥\nसुमनका मनमा मृदु शाब्द ती ।\nबि.” क टु नृप ॥\nYT चढें अघि |\nनजरले मघुकार शिकारमा ॥\n(६२)\nसकल चञ्चलता हे मने, [\nलसिता ता नता ॥\nअब विशित्र बने ",
+          "physical_page": 134,
+          "point_id": "172b8863-2542-5a2f-a34b-f3e2e5c7649f",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.548992861682218,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "poetry-detail",
+      "expected_answer": "दुःख नाना",
+      "expected_evidence": [
+        {
+          "chunk_index": 0,
+          "evidence": "लपेटिन्छ संसारले दु:ख नाना",
+          "physical_page": 1,
+          "source_filename": "sahityaras-aananda-sataka.pdf"
+        }
+      ],
+      "id": "ananda-opening-image",
+      "latency_seconds": 0.011115214001620188,
+      "qdrant_retrieval_seconds": 0.004009878997749183,
+      "query_embedding_seconds": 0.006914780002261978,
+      "question": "आनन्द-शतकको पहिलो पदमा संसारले के लपेट्छ?",
+      "recall_at_1": true,
+      "recall_at_3": true,
+      "recall_at_5": true,
+      "relevant_rank": 1,
+      "top_results": [
+        {
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "passage_preview": "आनन्द-शतक\n(१)\nजहाँ दिन बचेरो उघारेर आँखा ।\nपहीलो \"चिर्चीमा रुँदै शीत दाना ॥\nलपेटिन्छ संसारले दु:ख नाना |\nहवा झैं बहुन्छन्‌ झभझल्काइ शाखा ॥\n(२)\nयही मिर्मिरे सेतो-कालो @t |\nमिही तिमिरि चक्षुको विश्व दृश्य ॥\nचरी-आँख यो जिन्दगी हो अवश्य |\nयहाँ ",
+          "physical_page": 1,
+          "point_id": "7862aeed-9222-5a49-a7be-1df3f56f6a0a",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.7042332061559242,
+          "source_filename": "sahityaras-aananda-sataka.pdf"
+        },
+        {
+          "chunk_index": 524,
+          "extraction_method": "ocr",
+          "passage_preview": "सब जीव ॥\nबन्दछन्‌ शवसमान नरपौई ।\n\nन्यायभित्र करुणा दिललाई ॥\nमानिसै अमरताकन त्यागी । .\n\nT बन्दछ असत्य लिएर ॥\nसत्य हो अमरको रविज्वाला |\n\nजो प्रकाशित बनाउँछ विश्व ॥\n\n(२६)\n२५५",
+          "physical_page": 290,
+          "point_id": "bb0507de-f92b-5bb9-9b07-8065da357f32",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.6294655840827668,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 14,
+          "extraction_method": "ocr",
+          "passage_preview": "छ आनन्द आफैं जहाँ हुन्छ प्याला |\nखन्याइ जहाँ मुख छ तिनको उज्यालो ॥\nअँध्यारो सडकमा सबै ढुङ्गा कालो |\nछ एक भट्टीमा शान्तिको शीतल ज्वाला ॥\n(६१)\nबने बुट्टे मन्दिर त्र्रषि स्वप्नलाई |\nमहामूर्तिले जातिमा दी दिलासा ॥\nत्यहाँ शंखले जीवको मूृक भाषा |",
+          "physical_page": 15,
+          "point_id": "13e63d19-25b3-5813-8465-bcc4ffd4c69c",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.6120524243356653,
+          "source_filename": "sahityaras-aananda-sataka.pdf"
+        },
+        {
+          "chunk_index": 48,
+          "extraction_method": "ocr",
+          "passage_preview": "जहाँतक सत्य मिचेर मार्ने\nउपाय हुँदैन |\nजहाँतक चौडा जवाफदेही\nशुन्यले लिँदैन |\nमानिसको आत्मा मार्नलाई खोज्ने\nभावले छुँदैन |\nविश्वमा नीति-न्याय छ असीम\nभनेर त्रास नराख्ने आत्मा\nसंसारमा हुँदैन |\nजबतक आफैँ स्वर्गको राजा\nराजाले भनेर |\nसत्यको चौडा ",
+          "physical_page": 49,
+          "point_id": "d22ab300-142f-5fa0-8688-c197114502ff",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.60936863291378,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 28,
+          "extraction_method": "ocr",
+          "passage_preview": "बलियो बाँध नभई बाढी\nनाशेर जान्छे देशको बाली\nहिलो र मैलोले ।\nआदर्शविना मानवशक्ति\nविरोधमा पस्छ नपाई युक्ति\nदशनन-दुःखको खोल्दछ मुख\nपापको थैलोले ।\n(६)\nवसन्त ताजा आदर्श बेला\nबीचबीचमा फुल्दछन्‌।\nतर ती पात पहेँला हुन्छन्‌\nती रस गल्दछन्‌।\nमशीहाहरू ",
+          "physical_page": 29,
+          "point_id": "febba2f7-4b67-538f-9183-dc6094f3494c",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.5968255617277478,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 28,
+          "extraction_method": "ocr",
+          "passage_preview": "| यो साल कि नकसाल | AT वर्ष थोरै हो त ! च्वाट्ट पर सरे,\nबिताएन ? कुनामा पसिसकेकी छोरी भन्दैन दुनियाँले ? बाहुनको\nघर पो त ! त्यतिको फेरि ठाउँ आउनु, सत्ययुग फर्कन्छ भन्या'\nजस्तो, © ! अनि कन्यादानको पुण्यलाई कत्रो बयान छ ! स्वर्गको यति\nसजिलो ब",
+          "physical_page": 13,
+          "point_id": "e24f23b0-b420-56bc-bb6a-c3bc8ea9059e",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.5912714484826085,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 605,
+          "extraction_method": "ocr",
+          "passage_preview": "हेर्छन्‌ विज्ञानवाला ग्रह, उडु, सरिता, स्वर्गको रश्मि चाल ।\nयो सारा शुन्यता हो प्रकृतिकृत क्रिया काकतालीय जाल ॥\nभन्दै आँखा अँध्यारासँग गगनविषे शून्यता मात्र देखी ।\nभन्नेछन्‌ छैन केही यति हृदय लिई शान्तिको वास जन्म्यो ॥\n(२९)\nधेरै धेरै यहाँ छ",
+          "physical_page": 331,
+          "point_id": "278cf349-c686-55e7-aac3-cda7dae05145",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.5900268411861207,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 13,
+          "extraction_method": "ocr",
+          "passage_preview": "मानवजाति\nरोएर राति\nउदय खोज्दछ |\nआज्ञाले वीर आत्माको ज्योति\nउदय-नवीन पाएर फेरि\nआकाशमा उड्दछ।\nकविझैं चरा गाएर उड्छन्‌\nनवीन युगका सपना लुट्छन्‌\nकिरण धारा स्वर्गका छुट्छन्‌\nसुनको बिहान ।\nप्रबोध पाई पवन डुल्छन्‌\nनवीन कुसुम सुन्दरका फुल्छन्‌\nआँशु",
+          "physical_page": 14,
+          "point_id": "a612339d-be3b-56b3-9a41-3e39cc05c9eb",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.5899228963681817,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 7,
+          "extraction_method": "ocr",
+          "passage_preview": "(१९)\nमानिसका जीवन पथिवी मूलका\nस्वर्गका ज्योति झरेर फुले\nमतलब लिई दिव्यको सुन्दर\nछाडेर जान रङ्गीन मन्दिर\nहरियो वनको हाँसो र आँशु\n\nप्राणको समीर |\n\n(२०)\nविश्वका सुन्दर सारले बुनी\nसाँझ र उषाका रङ्ग उनी\nकिरणबाट इन्द्रेनी चुनी\nकोमल-सूती कुसुम-नाभ",
+          "physical_page": 8,
+          "point_id": "d842569d-7ae3-5dd8-9d30-caa345d0fba3",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.5891129869084243,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 81,
+          "extraction_method": "ocr",
+          "passage_preview": "योग्य नै हुन्छ है अतिजीवी\nसत्यको योग्यता |\n\nनाशका फौज बढेर लिन्छन्‌\n\nसडल भोग्यता।\n\n(३)\n\nभारतमा जब सत्यको शासन\n\nऐक्यमा रहन्थ्यो |\nभारतलाई हेरी म्लेच्छको शिर\n\nस्वभावले नुहुन्थ्यो।\nआदर्श ताजा स्वर्गकी धेनु\n\nप्रजाले दुहुन्थ्यो |\nप्रेमको गगन बीच",
+          "physical_page": 82,
+          "point_id": "fe10b153-e101-5e04-adbb-06fae6a0d466",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.5861517818256174,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "title-identification",
+      "expected_answer": "पृथ्वीराज चौहान",
+      "expected_evidence": [
+        {
+          "chunk_index": 0,
+          "evidence": "पृथ्वीराज चौहान",
+          "physical_page": 1,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        }
+      ],
+      "id": "prithviraj-title",
+      "latency_seconds": 0.009784533998754341,
+      "qdrant_retrieval_seconds": 0.002824250997946365,
+      "query_embedding_seconds": 0.006770248000975698,
+      "question": "पृथ्वीराज चौहान कविताको शीर्षक के हो?",
+      "recall_at_1": true,
+      "recall_at_3": true,
+      "recall_at_5": true,
+      "relevant_rank": 1,
+      "top_results": [
+        {
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "passage_preview": "श्रीः\nपृथ्वीराज चौहान\nप्रथम सर्ग\n(१)\nआँखामा बत्ती, नशामा जोश, मुटुमा फुलाई |\nलिएर पढौं हे भाइ बहिनी\nयो कथा मीठो दिललाई छीटो\nजीवनको मैन एकान्त वनमा\nबसेर जलाई |\nTS, मीठा इच्छाले सम्झी\nसंसारको भलाइ |\n(२)\nहामीले देख्यौं धपक्क चूली\nभारतकी सुनचूल",
+          "physical_page": 1,
+          "point_id": "109f6b29-1cf5-5623-81cc-2365cdbc407e",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.7891428843435125,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 65,
+          "extraction_method": "ocr",
+          "passage_preview": "पाएर जन्मेथ्यो |\nती मधुर नशा यिनमा चढ्थे\nसुन्दरका छन्दमा ।\nसपना जस्ता कविता चढ्ने\nनलेख्ने बन्दमा ।\nकहिलेकहीं फुर्सदमा भर्थे\nसपना छन्दमा ।\nचौहान वीरको प्रतिभा धीरको\nसमर छाडी शान्तिमा पनि\nअम्लान गन्धमा |\n(७)\nसानैमा उनी शिकार खेल्थे\nशरका चतुर ",
+          "physical_page": 66,
+          "point_id": "ea100d5c-0470-51cf-9bc7-2edfba8d67c5",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.7047611377341355,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 107,
+          "extraction_method": "ocr",
+          "passage_preview": "(१४)\n\nसबैमा राख्रा पृथ्वीराज हाम्रा\n\nकविका गीतिमा ।\nपराक्रमवाला गम्भीर चाला\nभारत उद्धार गर्नका ज्वाला\nगुणका उत्तम पहिरेका माला\n\nआर्यका नीतिमा ।\nकविता जान्ने सविता जस्ता\n\nधनुमा सिपालु ।\nमाछाको आँखा प्वाल पार्ने सीपका\n\nउदार दयालु |\nलडाइँमा वी",
+          "physical_page": 108,
+          "point_id": "a8d088e6-f003-586e-9e8e-efb475982ad9",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.7009260055412996,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 53,
+          "extraction_method": "ocr",
+          "passage_preview": "चतुर्थ सर्ग\n\n(१)\nसंसारभरका वीरमा हामी\n\nरजपूत भन्दछौं।\nरजपूत भरमा चौहानहरू\n\nरत्नमा गन्दछौं।\nपराक्रम यिनको पृथिवी भन्दा\n\nगुञ्जेर उठ्दछ |\nकीर्ति है यिनको सुनौला भई\nसंसारभरका शिखरका शिखर\n\nसुहाई चढ्दछ |\nयिनैमा थिए पहिला कवि\n\nविद्याका भूषण |\nविशा",
+          "physical_page": 54,
+          "point_id": "c5fcb1c4-a623-5327-9c45-1bb4de656d95",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.6634597966753036,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 64,
+          "extraction_method": "ocr",
+          "passage_preview": "वीरको कथा, भारतको ज्यथा\nअमरका चालमा ।\nआँखामा बल्थे अनौठा ज्वाला\nछन्दका तालमा ।\nजब ली वीणा कविले गाउँथे\nआँखामा आँशु, छातीमा धड्का\nवियोगमा मधुर |\nप्रतापमा प्रखर\nसुन्द्रमा कोमल\nमिलाई सब स्वर |\nनशामा बज्ने प्रकृत ध्वनि\nबजाउने तारमा ।\nत्यी अनुवा",
+          "physical_page": 65,
+          "point_id": "abadcc43-f41f-559b-95ea-41b4f98fb7b5",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.6493529567027665,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 59,
+          "extraction_method": "ocr",
+          "passage_preview": "रजपूत वीरका सुगन्धी कुसुम\nजोशका खूब रापी |\nपृथिवीराज चौहान भए\nसमरप्रेमी विजेता थिए\nभारतका सुपुत्र ।\nसंसारभरमा\nप्रीतिको स्वरमा\nउनको कीर्ति घर र घरमा\nऔँखा र आँखा वर र परमा\nपारेर GRS भनेर लेख्छु\nचरित्र विचित्र ।\nसुन्नुहोस्‌ सज्जन !\nहृदय मञ्जन ",
+          "physical_page": 60,
+          "point_id": "0b357503-19fe-5d8e-8ed7-7fc968efc7d5",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.6203282442342314,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 50,
+          "extraction_method": "ocr",
+          "passage_preview": "राजा छन्‌ थोरै नै |\nधर्मको नाममा उठेको देख्छौं\nअसत्‌को सोरै नै ।\nईश्वरको कृपा पाएका जाति\nपाउँछन्‌ राजा धर्मका जाति\nनत्र छ मेरै नै ।\nविश्वको गोलगोल\nसत्यको मोलतोल\nपाएका जाति फैलेर उठ्छन्‌\nभएर शेरै नै |\n(२७)\nयो थितिरीति सनातन नीति\nजान्नेमा अके",
+          "physical_page": 51,
+          "point_id": "4fdf861a-8426-5583-b14b-527a15e87620",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.6098361934125742,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 170,
+          "extraction_method": "ocr",
+          "passage_preview": "(३)\nगएको थियो उनलाई निम्ता\nचन्दालाई पठाए ।\nजयचन्द सोध्छन्‌ सभामा किन\nआएनन्‌ तिम्रा पृथ्वीराज भन\nराखेर मेरो कदर आज\nतिमीलाई पठाए ?\n(४)\nचन्दाले भन्छन्‌, \"कलिको युगमा\nउचित लागेन |\nवीरका मणि पृथिवीराजलाई\nयो राजसूय यज्ञको काजलाई\nहाजिर हुन जो अधिर",
+          "physical_page": 171,
+          "point_id": "dd4842a5-3f2c-59a6-9b5f-4606684370e3",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.6094862685102103,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 79,
+          "extraction_method": "ocr",
+          "passage_preview": "भन्‌ वैर बढ्यो झन्‌ गरम चढ्यो\nझन्‌ ईश्ष्या गढ्यो, झन्‌ दिल सङ्यो\nजयचन्द राजामा ।\nआखिर दुई दुश्मन भई\nपृथिवीराजको निन्दामा सही\nसभाका माझमा |\nगर्ने ती भए यशका प्यासा\n\"सधैंको काजमा |\nहामी ता छैनौं पृथ्वीराज जस्ता\nघमण्डी फुर्फुरे ।\"\nभनेर छेड अने",
+          "physical_page": 80,
+          "point_id": "be3eb004-ea08-528f-b0ec-1b2ef8d59ae2",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.6011178943252065,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 182,
+          "extraction_method": "ocr",
+          "passage_preview": "न कहीं अड्कै\nबिजुली सङड्के\nपड्केर घोडा पैयाँमा झड्कै\nबिजुली लगाम ।\nटिपेर लगे सवारलाई टाढा\nबाईपङ्गै घोडा वेगमा छाडा\nजय र चन्दका रीसमा गाढा\nगड र गड हड र बड तड र तड\nकटटटट\nखट र खट\nफिल्काई फिल्का झिलिक्क पारी\nबिजुली सवार मिलिक्क पारी\nगिजि र मिजी",
+          "physical_page": 183,
+          "point_id": "8dccd75d-c632-56aa-a4cd-7d000fd37a68",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.5951877102648503,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "direct-factual",
+      "expected_answer": "भाइ बहिनी",
+      "expected_evidence": [
+        {
+          "chunk_index": 0,
+          "evidence": "लिएर पढौं हे भाइ बहिनी",
+          "physical_page": 1,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        }
+      ],
+      "id": "prithviraj-addressee",
+      "latency_seconds": 0.010036309002316557,
+      "qdrant_retrieval_seconds": 0.0028575189971888904,
+      "query_embedding_seconds": 0.00698793399715214,
+      "question": "पृथ्वीराज चौहान काव्यमा कविले कसलाई सम्बोधन गरेका छन्?",
+      "recall_at_1": true,
+      "recall_at_3": true,
+      "recall_at_5": true,
+      "relevant_rank": 1,
+      "top_results": [
+        {
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "passage_preview": "श्रीः\nपृथ्वीराज चौहान\nप्रथम सर्ग\n(१)\nआँखामा बत्ती, नशामा जोश, मुटुमा फुलाई |\nलिएर पढौं हे भाइ बहिनी\nयो कथा मीठो दिललाई छीटो\nजीवनको मैन एकान्त वनमा\nबसेर जलाई |\nTS, मीठा इच्छाले सम्झी\nसंसारको भलाइ |\n(२)\nहामीले देख्यौं धपक्क चूली\nभारतकी सुनचूल",
+          "physical_page": 1,
+          "point_id": "109f6b29-1cf5-5623-81cc-2365cdbc407e",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.8163975538754182,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 107,
+          "extraction_method": "ocr",
+          "passage_preview": "(१४)\n\nसबैमा राख्रा पृथ्वीराज हाम्रा\n\nकविका गीतिमा ।\nपराक्रमवाला गम्भीर चाला\nभारत उद्धार गर्नका ज्वाला\nगुणका उत्तम पहिरेका माला\n\nआर्यका नीतिमा ।\nकविता जान्ने सविता जस्ता\n\nधनुमा सिपालु ।\nमाछाको आँखा प्वाल पार्ने सीपका\n\nउदार दयालु |\nलडाइँमा वी",
+          "physical_page": 108,
+          "point_id": "a8d088e6-f003-586e-9e8e-efb475982ad9",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.8117769966527548,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 53,
+          "extraction_method": "ocr",
+          "passage_preview": "चतुर्थ सर्ग\n\n(१)\nसंसारभरका वीरमा हामी\n\nरजपूत भन्दछौं।\nरजपूत भरमा चौहानहरू\n\nरत्नमा गन्दछौं।\nपराक्रम यिनको पृथिवी भन्दा\n\nगुञ्जेर उठ्दछ |\nकीर्ति है यिनको सुनौला भई\nसंसारभरका शिखरका शिखर\n\nसुहाई चढ्दछ |\nयिनैमा थिए पहिला कवि\n\nविद्याका भूषण |\nविशा",
+          "physical_page": 54,
+          "point_id": "c5fcb1c4-a623-5327-9c45-1bb4de656d95",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.7745565421606229,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 65,
+          "extraction_method": "ocr",
+          "passage_preview": "पाएर जन्मेथ्यो |\nती मधुर नशा यिनमा चढ्थे\nसुन्दरका छन्दमा ।\nसपना जस्ता कविता चढ्ने\nनलेख्ने बन्दमा ।\nकहिलेकहीं फुर्सदमा भर्थे\nसपना छन्दमा ।\nचौहान वीरको प्रतिभा धीरको\nसमर छाडी शान्तिमा पनि\nअम्लान गन्धमा |\n(७)\nसानैमा उनी शिकार खेल्थे\nशरका चतुर ",
+          "physical_page": 66,
+          "point_id": "ea100d5c-0470-51cf-9bc7-2edfba8d67c5",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.7667853295723059,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 170,
+          "extraction_method": "ocr",
+          "passage_preview": "(३)\nगएको थियो उनलाई निम्ता\nचन्दालाई पठाए ।\nजयचन्द सोध्छन्‌ सभामा किन\nआएनन्‌ तिम्रा पृथ्वीराज भन\nराखेर मेरो कदर आज\nतिमीलाई पठाए ?\n(४)\nचन्दाले भन्छन्‌, \"कलिको युगमा\nउचित लागेन |\nवीरका मणि पृथिवीराजलाई\nयो राजसूय यज्ञको काजलाई\nहाजिर हुन जो अधिर",
+          "physical_page": 171,
+          "point_id": "dd4842a5-3f2c-59a6-9b5f-4606684370e3",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.740051713154426,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 79,
+          "extraction_method": "ocr",
+          "passage_preview": "भन्‌ वैर बढ्यो झन्‌ गरम चढ्यो\nझन्‌ ईश्ष्या गढ्यो, झन्‌ दिल सङ्यो\nजयचन्द राजामा ।\nआखिर दुई दुश्मन भई\nपृथिवीराजको निन्दामा सही\nसभाका माझमा |\nगर्ने ती भए यशका प्यासा\n\"सधैंको काजमा |\nहामी ता छैनौं पृथ्वीराज जस्ता\nघमण्डी फुर्फुरे ।\"\nभनेर छेड अने",
+          "physical_page": 80,
+          "point_id": "be3eb004-ea08-528f-b0ec-1b2ef8d59ae2",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.7195789799723565,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 50,
+          "extraction_method": "ocr",
+          "passage_preview": "राजा छन्‌ थोरै नै |\nधर्मको नाममा उठेको देख्छौं\nअसत्‌को सोरै नै ।\nईश्वरको कृपा पाएका जाति\nपाउँछन्‌ राजा धर्मका जाति\nनत्र छ मेरै नै ।\nविश्वको गोलगोल\nसत्यको मोलतोल\nपाएका जाति फैलेर उठ्छन्‌\nभएर शेरै नै |\n(२७)\nयो थितिरीति सनातन नीति\nजान्नेमा अके",
+          "physical_page": 51,
+          "point_id": "4fdf861a-8426-5583-b14b-527a15e87620",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.7080671661344624,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 78,
+          "extraction_method": "ocr",
+          "passage_preview": "(१४)\nकन्नौजमा गर्थे यी जयचन्द\nशानको शासन ।\nबारौटा राजा इच्छा छ उनको\nदेखाउन सारा आँखामा जनको\nपयरका आसन ।\n(१६)\nअरुले टेरे अरुले हेरे\nउनका इच्छामा |\nतर ती सिंह पृथिवीराज\nदेवका कक्षामा ।\nनटेरी बस्थे नहेरी बस्थे\nउनका शिक्षामा ।\n(१७)\nभन्‌ वैर बढ्",
+          "physical_page": 79,
+          "point_id": "f2468111-0ea1-5ff2-ab2d-492d960d09c9",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.6897373459581322,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 64,
+          "extraction_method": "ocr",
+          "passage_preview": "वीरको कथा, भारतको ज्यथा\nअमरका चालमा ।\nआँखामा बल्थे अनौठा ज्वाला\nछन्दका तालमा ।\nजब ली वीणा कविले गाउँथे\nआँखामा आँशु, छातीमा धड्का\nवियोगमा मधुर |\nप्रतापमा प्रखर\nसुन्द्रमा कोमल\nमिलाई सब स्वर |\nनशामा बज्ने प्रकृत ध्वनि\nबजाउने तारमा ।\nत्यी अनुवा",
+          "physical_page": 65,
+          "point_id": "abadcc43-f41f-559b-95ea-41b4f98fb7b5",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.6799220498180194,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 54,
+          "extraction_method": "ocr",
+          "passage_preview": "संभरका गजा तूर्कलाई जिती\nम्लेच्छको पु-्याई त्यस बेला मिति\nआर्यकी भूमि भारतलाई बनाई\nगर्दथे शासन डिल्लीका जेता\nकीर्तिका पोषण ।\nशताब्द बाह्रौं आधाको नेर\nनडोल, जालोर, पालीलाई जिती\nहिमालदेखि विन्ध्याका पर्वत\nगर्दथे शासन सुन्दर थिति\nधनका घोषण ।\nअ",
+          "physical_page": 55,
+          "point_id": "1e7c8418-44cc-5949-b132-8d6981cf3fee",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.6746979343224452,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        }
+      ]
+    },
+    {
+      "answerable": false,
+      "category": "unanswerable",
+      "expected_answer": null,
+      "expected_evidence": [],
+      "id": "external-2024-olympics",
+      "latency_seconds": 0.00971366100202431,
+      "qdrant_retrieval_seconds": 0.002798499997879844,
+      "query_embedding_seconds": 0.006722609999997076,
+      "question": "२०२४ ओलम्पिक कहाँ आयोजना भयो?",
+      "recall_at_1": null,
+      "recall_at_3": null,
+      "recall_at_5": null,
+      "relevant_rank": null,
+      "top_results": [
+        {
+          "chunk_index": 36,
+          "extraction_method": "ocr",
+          "passage_preview": "फर्कन्थे भन्ने\nभनाइ छ जसले रुद्रमती (उत्ताउली, डरलाग्दी, चट्टानकदुवी रुद्रमती)\nधोबीखोलाको नामले नेपालमा प॒सिद भइन्‌ रे ! उनको खाडीमा\nजलको उपजदार क्रियाले पशुपतिवाबालाई बेस बाली उमार्ने र\nउपभोग गर्ने सौभाग्य मिलेको थियो । धोवीखोलाले चट्टान क",
+          "physical_page": 16,
+          "point_id": "920fa5b3-cedd-57bf-a2ac-d57c74fecf19",
+          "rank": 1,
+          "review_required": true,
+          "score": 0.057940354084363,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 48,
+          "extraction_method": "ocr",
+          "passage_preview": "च्याट्ट बोल्या' त ए “चाङ वाङ चुबु\nमारू कारू कानवान' गरी, म ता सुइँकच्चा ठोके बा | हाँस्दाहाँस्दा\nहैरान । कस्तो ठिक्क गुरुङसेनीजस्ती हँ ?\" .\n\nअर्को भन्थ्यो, \"बाहुनको छोरो भएर किन जन्मिस्‌ त ? तिमीहरू\nमह्गोलियन जातिलाई अत्यन्त हेलाँ गर्छौ, बा",
+          "physical_page": 20,
+          "point_id": "af933ad6-4d38-5ed4-9fe6-eba9742d858f",
+          "rank": 2,
+          "review_required": true,
+          "score": 0.0569825972576996,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 11,
+          "extraction_method": "ocr",
+          "passage_preview": "रातो मुख लगाएर हेर्दै ए हामीलाई पनि !\n\nसुब्बाबाजे उठेर टेबिलअगाडि उभिए .... हातमा काँडे लट्ठी\nथियो | उनले हल्पी ऐनाअगाडि आफ्नो चेहरा जाँचे- मुखको\nगतिपति थिएन | अलिकति जिल्ल परे । मानिस आफ्नो उपहास योग्यतामा\nसचेतता राख्दैन | 'किन नहाँस्‌न्‌ ",
+          "physical_page": 8,
+          "point_id": "267398af-afd6-5bfa-aaed-a160e67d64dd",
+          "rank": 3,
+          "review_required": true,
+          "score": 0.05149169226741747,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 699,
+          "extraction_method": "ocr",
+          "passage_preview": "साखा प्रकाशनका केही कविता / काव्य\nअतिरिक्त अभिलेख दिनेश अधिकारी\nअराजक अल्षरहरू विजय सुब्बा\nअसम ज्लोक राजब\nअस्चीकत उपैन्द्र श्रेष्ठ\nआदर्श राघव महाकाव्य) पं. सोमनाथ सिग्दाल\nएउटा गन्तव्यको खोजीमा विश्वविमोहन श्रेष्ठ\nएक्लो एकान्त अशेष मल्ल\nकठघर",
+          "physical_page": 378,
+          "point_id": "601c43f3-1260-5186-96a0-9ce4409826c2",
+          "rank": 4,
+          "review_required": true,
+          "score": 0.04205417923941822,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 436,
+          "extraction_method": "ocr",
+          "passage_preview": "प्रकाशको चुम्बन दिव्य मागी ॥\n(६)\nमानो कहीँ सुन्दर स्वर्ण झल्ल ।\nप्रसाद भन्दी घनले अमूल्य ॥\nनदी बहन्थिन्‌ परदेशतर्फ ।\nलिएर स्वप्ना उरमा उज्यालो ॥\nशकन्तला ती तटतर्फ आई | |\nहिरण्यका दिव्य प्रतापलाई ॥\n२१२",
+          "physical_page": 237,
+          "point_id": "005d27fb-7b8e-5f43-b584-55fed642fc2c",
+          "rank": 5,
+          "review_required": true,
+          "score": 0.040027565411586946,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 184,
+          "extraction_method": "ocr",
+          "passage_preview": "पञ्चदश सर्ग\n(१)\n\nडिल्लीमा आज धूमधाम ठूलो\nउत्सवको वृक्ष हवामा फुल्यो\nसुवर्ण भई दिन आज खुल्यो\nसपना जस्तो बादल खुल्यो\n\nउदय गगनमा ।\nउषाले देखिन्‌ किरणले चित्र\nविवाह दिव्य स्वर्गको भित्र\nसूर्यको साथ सौन्दर्य देवी\nविवाह गर्दा अकाशको पर्दा\n\nमर्तका",
+          "physical_page": 185,
+          "point_id": "e9ef94d6-09d7-5336-b625-c882d1cd367a",
+          "rank": 6,
+          "review_required": true,
+          "score": 0.03806099825363781,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 5,
+          "extraction_method": "ocr",
+          "passage_preview": "रसयति रसिक रसेन सम्मिलिता\n\nतन धेरै किन ? यो एउटा भगीरचको गङ्गा हो, धाप्लामा बोक्न\n\nमुश्किल छ, एक बार यस्तै भयो | पछि अझ राम्रो गर्ला |\nलक्ष्मीप्रसाद देवकोटा\nडिल्लीबजार",
+          "physical_page": 4,
+          "point_id": "85e26cf0-b2f6-55c2-b88c-e45c59e18e86",
+          "rank": 7,
+          "review_required": true,
+          "score": 0.036111997584922305,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        },
+        {
+          "chunk_index": 21,
+          "extraction_method": "ocr",
+          "passage_preview": "चीज फरेस देखिन्थे | टेबिलमा ऐना,\nसाबुन, फूलदान, काँचका पुतली, आधा दर्जन प्लेटहरूको खात, आधा दर्जन\nचियाका प्यालाहरू .... थिए । अढाईहाते गहीउपर साटिनदार झूलको\nवाबरलेटको नीलो रङ्गाएको जाली उचालिएर नागबेली दोलाईको कलादार\nगुँड्ल्का स्पष्ट परदर्श",
+          "physical_page": 11,
+          "point_id": "830d1b7b-ac08-570a-b173-737fb8d2fafd",
+          "rank": 8,
+          "review_required": true,
+          "score": 0.035677981643709396,
+          "source_filename": "champa_print.pdf"
+        },
+        {
+          "chunk_index": 222,
+          "extraction_method": "ocr",
+          "passage_preview": "विस सर्ग\n(१)\nसंयोगिता ती दरबारमा आज\nअटाली रहेकी |\nसूर्यको लाली देखेर त्यसमा\nसङ्ग्रामको दृश्य हेरेर उसमा |\nटलपल भएकी ।\nहात्तीका लाम अश्चका मूर्ति-\nमा वीर चढेका ।\nतरबार भाला लिएर, TSt\nदिएर बढेका ।\nरुधिरको लाली छरेका दृश्य\nसाँझको आकाशमा ।\nअनेक",
+          "physical_page": 223,
+          "point_id": "d087e42b-5341-5d13-a9fd-5bde4787fd06",
+          "rank": 9,
+          "review_required": true,
+          "score": 0.029938479913861126,
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf"
+        },
+        {
+          "chunk_index": 132,
+          "extraction_method": "ocr",
+          "passage_preview": "उषा उज््याली घनकेशवाली |\nसुवर्णवातायनबीच बत्ती ॥\nबाली, जसै “स्वागत अंशुमाली ।”\nभन्थिन्‌, हवाभित्र सुगन्ध हाली ॥\nभन्थिन्‌ तिनी “स्वर्ग खुल्यो मुमाको ।”\nगुलाफबारीहरुको सुगन्ध ॥\nसुँघेर बग्दी सुनमा सुगन्ध |\nफी)\n(वसन्ततिलका)\nऐनासमान हलपी जनतुल्य",
+          "physical_page": 75,
+          "point_id": "69111205-01e0-50b8-8944-032c91e8192d",
+          "rank": 10,
+          "review_required": true,
+          "score": 0.029892815204631294,
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "mean_latency_seconds": 0.04074283842939102,
+    "median_latency_seconds": 0.010233089000394102,
+    "mrr": 0.6944444444444445,
+    "mrr_at_10": 0.6944444444444445,
+    "p95_latency_seconds": 0.21857095399900572,
+    "per_document": {
+      "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf": {
+        "mrr": 0.5,
+        "questions": 1,
+        "recall_at_1": 0.0,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0
+      },
+      "champa_print.pdf": {
+        "mrr": 0.3333333333333333,
+        "questions": 2,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.5,
+        "recall_at_5": 0.5
+      },
+      "sahityaras-aananda-sataka.pdf": {
+        "mrr": 1.0,
+        "questions": 1,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0
+      },
+      "sahityaras-prithviraj-chauhan.pdf": {
+        "mrr": 1.0,
+        "questions": 2,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0
+      }
+    },
+    "questions": 6,
+    "recall_at_1": 0.5,
+    "recall_at_3": 0.8333333333333334,
+    "recall_at_5": 0.8333333333333334,
+    "unanswerable_questions": 1,
+    "unanswerable_with_retrieved_results": 1
+  },
+  "top_k": 10
+}

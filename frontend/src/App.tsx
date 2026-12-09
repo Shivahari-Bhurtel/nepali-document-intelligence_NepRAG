@@ -179,7 +179,7 @@ export function App() {
     void getHealth()
       .then((health) => {
         if (health.status !== "ok") setApiStatus("offline");
-        else setApiStatus(health.ollama_status === "available" ? "online" : "ollama-offline");
+        else setApiStatus(health.generation_status === "available" ? "online" : "generation-offline");
       })
       .catch(() => setApiStatus("offline"));
   }, [refreshDocuments]);

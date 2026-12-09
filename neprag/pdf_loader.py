@@ -24,6 +24,8 @@ _HARD_QUALITY_FLAGS = {
     "control_character",
     "native_extraction_error",
 }
+OCR_RENDER_DPI = 300
+OCR_PAGE_SEGMENTATION_MODE = 6
 
 
 @dataclass
@@ -43,6 +45,14 @@ class _DocumentProfile:
     pages_with_suspicious_words: int = 0
     suspicious_words: int = 0
     words: int = 0
+
+
+@dataclass
+class _NativePageProfile:
+    text: str
+    error: str | None
+    quality: _TextQuality
+    visible_content: bool
 
 
 def _script_name(character: str) -> str | None:
@@ -113,19 +123,45 @@ def _read_native_text(page: pymupdf.Page) -> tuple[str, str | None]:
         return "", str(error)
 
 
-def _build_document_profile(pdf: pymupdf.Document) -> _DocumentProfile:
-    """Scan text quality once without retaining every page or text object."""
+def _build_document_profile(
+    pdf: pymupdf.Document,
+) -> tuple[_DocumentProfile, list[_NativePageProfile], dict[str, float]]:
+    """Scan text quality once and retain page text for the extraction pass."""
     profile = _DocumentProfile()
+    page_profiles: list[_NativePageProfile] = []
+    timings = {
+        "page_inspection_seconds": 0.0,
+        "native_text_extraction_seconds": 0.0,
+        "native_text_quality_seconds": 0.0,
+    }
     for page_number in range(len(pdf)):
+        inspection_started = perf_counter()
         page = pdf.load_page(page_number)
+        timings["page_inspection_seconds"] += perf_counter() - inspection_started
+        extraction_started = perf_counter()
         text, error = _read_native_text(page)
+        timings["native_text_extraction_seconds"] += perf_counter() - extraction_started
         if not text and not error:
-            if _has_visible_content(page, text):
+            inspection_started = perf_counter()
+            has_visible_content = _has_visible_content(page, text)
+            timings["page_inspection_seconds"] += perf_counter() - inspection_started
+            page_profiles.append(
+                _NativePageProfile(
+                    text,
+                    error,
+                    _TextQuality([], 0, 0, 0),
+                    has_visible_content,
+                )
+            )
+            if has_visible_content:
                 profile.pages_requiring_ocr += 1
             continue
 
         profile.text_pages += 1
+        quality_started = perf_counter()
         quality = _analyze_native_text(text, error)
+        timings["native_text_quality_seconds"] += perf_counter() - quality_started
+        page_profiles.append(_NativePageProfile(text, error, quality, True))
         hard_flags = _HARD_QUALITY_FLAGS.intersection(quality.flags)
         if hard_flags:
             profile.hard_issue_pages += 1
@@ -138,9 +174,14 @@ def _build_document_profile(pdf: pymupdf.Document) -> _DocumentProfile:
             _HARD_QUALITY_FLAGS.intersection(quality.flags)
             or _page_has_severe_mixed_damage(quality)
         )
-        if page_needs_ocr and _has_visible_content(page, text):
-            profile.pages_requiring_ocr += 1
-    return profile
+        if page_needs_ocr:
+            inspection_started = perf_counter()
+            visible_content = _has_visible_content(page, text)
+            timings["page_inspection_seconds"] += perf_counter() - inspection_started
+            if visible_content:
+                profile.pages_requiring_ocr += 1
+                page_profiles[-1].visible_content = True
+    return profile, page_profiles, timings
 
 
 def _document_layer_is_suspicious(profile: _DocumentProfile) -> bool:
@@ -191,7 +232,15 @@ def _check_tesseract(language: str) -> str:
 
 def _run_tesseract(image: bytes, executable: str, language: str) -> str:
     result = subprocess.run(
-        [executable, "stdin", "stdout", "-l", language, "--psm", "6"],
+        [
+            executable,
+            "stdin",
+            "stdout",
+            "-l",
+            language,
+            "--psm",
+            str(OCR_PAGE_SEGMENTATION_MODE),
+        ],
         input=image,
         capture_output=True,
         check=False,
@@ -202,9 +251,23 @@ def _run_tesseract(image: bytes, executable: str, language: str) -> str:
     return result.stdout.decode("utf-8", errors="replace").strip()
 
 
-def _ocr_page(page: pymupdf.Page, executable: str, language: str) -> str:
-    image = page.get_pixmap(dpi=300, alpha=False).tobytes("png")
-    return _run_tesseract(image, executable, language)
+def _ocr_page(
+    page: pymupdf.Page,
+    executable: str,
+    language: str,
+    *,
+    timing_callback: Callable[[str, float], None] | None = None,
+) -> str:
+    render_started = perf_counter()
+    image = page.get_pixmap(dpi=OCR_RENDER_DPI, alpha=False).tobytes("png")
+    if timing_callback is not None:
+        timing_callback("ocr_render_seconds", perf_counter() - render_started)
+    tesseract_started = perf_counter()
+    try:
+        return _run_tesseract(image, executable, language)
+    finally:
+        if timing_callback is not None:
+            timing_callback("tesseract_ocr_seconds", perf_counter() - tesseract_started)
 
 
 def _numeric_folio(line: str) -> str | None:
@@ -235,6 +298,8 @@ def _confirm_ocr_folio(
     candidate: str | None,
     executable: str,
     language: str,
+    *,
+    timing_callback: Callable[[str, float], None] | None = None,
 ) -> str | None:
     """Confirm a text-tail folio candidate with OCR of the rendered bottom margin."""
     if candidate is None:
@@ -245,8 +310,19 @@ def _confirm_ocr_folio(
         page.rect.width,
         page.rect.height,
     )
-    image = page.get_pixmap(dpi=300, clip=bottom, alpha=False).tobytes("png")
-    bottom_text = _run_tesseract(image, executable, language)
+    render_started = perf_counter()
+    image = page.get_pixmap(dpi=OCR_RENDER_DPI, clip=bottom, alpha=False).tobytes("png")
+    if timing_callback is not None:
+        timing_callback("ocr_render_seconds", perf_counter() - render_started)
+        timing_callback("folio_confirmation_render_seconds", perf_counter() - render_started)
+    tesseract_started = perf_counter()
+    try:
+        bottom_text = _run_tesseract(image, executable, language)
+    finally:
+        if timing_callback is not None:
+            duration = perf_counter() - tesseract_started
+            timing_callback("tesseract_ocr_seconds", duration)
+            timing_callback("folio_confirmation_tesseract_seconds", duration)
     return candidate if _last_numeric_line(bottom_text) == candidate else None
 
 
@@ -258,9 +334,10 @@ def load_pdf(
 ) -> list[Document]:
     """Load a PDF as one LangChain Document per physical page.
 
-    A first lightweight pass checks the text layer for repeated encoding
-    problems. A second pass builds page Documents without retaining all PyMuPDF
-    page objects and native text strings in memory. OCR is used for scanned or
+    A first pass checks the text layer for repeated encoding problems and
+    caches native text and quality results. The second pass reuses those results
+    rather than extracting and analyzing native text again. Cached page text is
+    released as each LangChain Document is built. OCR is used for scanned or
     suspicious pages and is always marked for human review.
     """
     pdf_path = Path(path).expanduser()
@@ -271,16 +348,27 @@ def load_pdf(
     if pdf_path.suffix.lower() != ".pdf":
         raise ValueError(f"Expected a .pdf file: {pdf_path}")
 
+    pdf_open_started = perf_counter()
     try:
         pdf = pymupdf.open(pdf_path)
     except Exception as error:
         raise ValueError(f"Could not open PDF {pdf_path}: {error}") from error
+    if timing_callback is not None:
+        timing_callback("pdf_open_seconds", perf_counter() - pdf_open_started)
 
     with pdf:
         if pdf.is_encrypted:
             raise ValueError(f"PDF is encrypted and cannot be read: {pdf_path}")
 
-        profile = _build_document_profile(pdf)
+        native_profile_started = perf_counter()
+        profile, page_profiles, profile_timings = _build_document_profile(pdf)
+        if timing_callback is not None:
+            for stage, duration in profile_timings.items():
+                timing_callback(stage, duration)
+            timing_callback(
+                "native_text_profile_seconds",
+                perf_counter() - native_profile_started,
+            )
         document_suspicious = _document_layer_is_suspicious(profile)
         has_pages_needing_ocr = bool(
             profile.pages_requiring_ocr
@@ -289,10 +377,13 @@ def load_pdf(
         tesseract = _check_tesseract(ocr_language) if has_pages_needing_ocr else None
         documents: list[Document] = []
 
+        page_build_started = perf_counter()
         for page_number in range(len(pdf)):
             page = pdf.load_page(page_number)
-            native_text, native_error = _read_native_text(page)
-            quality = _analyze_native_text(native_text, native_error)
+            page_profile = page_profiles[page_number]
+            native_text = page_profile.text
+            native_error = page_profile.error
+            quality = page_profile.quality
             page_suspicious = bool(
                 _HARD_QUALITY_FLAGS.intersection(quality.flags)
                 or _page_has_severe_mixed_damage(quality)
@@ -301,7 +392,7 @@ def load_pdf(
             should_ocr = bool(
                 tesseract
                 and (not native_text or page_suspicious)
-                and _has_visible_content(page, native_text)
+                and page_profile.visible_content
             )
 
             metadata = {
@@ -322,11 +413,26 @@ def load_pdf(
             if should_ocr:
                 ocr_started = perf_counter()
                 try:
-                    text = _ocr_page(page, tesseract, ocr_language)
+                    text = _ocr_page(
+                        page,
+                        tesseract,
+                        ocr_language,
+                        timing_callback=timing_callback,
+                    )
+                    folio_started = perf_counter()
                     folio_candidate = _last_numeric_line(text)
+                    if timing_callback is not None:
+                        timing_callback(
+                            "folio_detection_seconds",
+                            perf_counter() - folio_started,
+                        )
                     try:
                         confirmed_folio = _confirm_ocr_folio(
-                            page, folio_candidate, tesseract, ocr_language
+                            page,
+                            folio_candidate,
+                            tesseract,
+                            ocr_language,
+                            timing_callback=timing_callback,
                         )
                     except Exception as error:
                         confirmed_folio = None
@@ -371,7 +477,13 @@ def load_pdf(
                         extraction_method="native",
                         extraction_quality="native_passed_basic_checks",
                     )
+                    folio_started = perf_counter()
                     folio = _native_printed_folio(page)
+                    if timing_callback is not None:
+                        timing_callback(
+                            "folio_detection_seconds",
+                            perf_counter() - folio_started,
+                        )
                     metadata.update(
                         printed_page=folio,
                         printed_page_method="native_page_position" if folio else None,
@@ -381,6 +493,13 @@ def load_pdf(
                 text = ""
 
             documents.append(Document(page_content=text, metadata=metadata))
+            # The LangChain Document now owns the text; release the cached copy.
+            page_profile.text = ""
+        if timing_callback is not None:
+            timing_callback(
+                "page_document_build_seconds",
+                perf_counter() - page_build_started,
+            )
         return documents
 
 

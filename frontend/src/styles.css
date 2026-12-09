@@ -336,7 +336,7 @@ button:disabled {
   background: #22c55e;
 }
 
-.status-dot.status-ollama-offline {
+.status-dot.status-generation-offline {
   background: #f59e0b;
 }
 

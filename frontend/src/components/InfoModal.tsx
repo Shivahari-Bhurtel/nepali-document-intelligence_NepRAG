@@ -81,9 +81,9 @@ export function InfoModal({
                   <span className="inline-status-text">
                     <span className={`status-dot status-${apiStatus}`} aria-hidden="true" />
                     {apiStatus === "online"
-                      ? "API and Ollama available"
-                      : apiStatus === "ollama-offline"
-                        ? "API connected · Ollama unavailable"
+                      ? "API and llama.cpp available"
+                      : apiStatus === "generation-offline"
+                        ? "API connected · llama.cpp unavailable"
                         : apiStatus === "checking"
                           ? "Checking connection…"
                           : "Backend API unreachable"}
@@ -126,8 +126,8 @@ export function InfoModal({
           <div className="info-modal-body support-copy">
             <p>
               <strong>ज्ञानसेतु</strong> lets you upload Nepali and English academic PDFs, inspect
-              pages inline, and ask citation-grounded questions powered by local BGE-M3 embeddings,
-              Qdrant vector search, and Ollama generation.
+                pages inline, and ask citation-grounded questions powered by local Nepali embeddings,
+                Qdrant vector search, and llama.cpp generation.
             </p>
             <ul className="support-list">
               <li>

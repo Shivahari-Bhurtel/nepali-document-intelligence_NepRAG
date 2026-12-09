@@ -58,7 +58,7 @@ class ContextBuilderTests(unittest.TestCase):
 
     def test_preserves_nepali_and_english_text_exactly(self) -> None:
         nepali = "संयुक्त अक्षर, मात्रा र विरामचिह्न — जस्ताको तस्तै।"
-        english = "English words, punctuation, and technical terms: BGE-M3."
+        english = "English words, punctuation, and technical terms: Nepali embeddings."
         built = build_context([result(nepali), result(english, source="/books/champa.pdf", page=2)])
         self.assertIn(nepali, built.context)
         self.assertIn(english, built.context)

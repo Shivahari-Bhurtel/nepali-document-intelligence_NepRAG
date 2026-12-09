@@ -9,7 +9,7 @@ import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -42,6 +42,8 @@ _DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 class HealthResponse(BaseModel):
     status: str
+    generation_status: str
+    # Kept temporarily for clients that used the former health response field.
     ollama_status: str
 
 
@@ -120,6 +122,7 @@ class AppResources:
     qdrant_config: QdrantConfig
     generation_config: GenerationConfig
     operation_lock: threading.Lock
+    embedding_config: EmbeddingConfig = field(default_factory=EmbeddingConfig)
 
 
 @dataclass(frozen=True)
@@ -153,9 +156,10 @@ class ApiSettings:
 
 def _load_resources() -> AppResources:
     """Load heavyweight/shared resources once at application startup."""
-    qdrant_config = QdrantConfig()
+    embedding_config = EmbeddingConfig.from_env()
+    qdrant_config = QdrantConfig.from_env()
     generation_config = GenerationConfig.from_env()
-    embedding_model = load_embedding_model(EmbeddingConfig())
+    embedding_model = load_embedding_model(embedding_config)
     qdrant_client = open_qdrant(qdrant_config)
     return AppResources(
         embedding_model=embedding_model,
@@ -163,6 +167,7 @@ def _load_resources() -> AppResources:
         qdrant_config=qdrant_config,
         generation_config=generation_config,
         operation_lock=threading.Lock(),
+        embedding_config=embedding_config,
     )
 
 
@@ -325,12 +330,16 @@ def create_app(
         config = resources.generation_config
         try:
             async with httpx.AsyncClient(timeout=2.0) as client:
-                response = await client.get(f"{config.base_url.rstrip('/')}/api/tags")
+                response = await client.get(f"{config.base_url.rstrip('/')}/models")
                 response.raise_for_status()
-            ollama_state = "available"
+            generation_state = "available"
         except Exception:
-            ollama_state = "unavailable"
-        return HealthResponse(status="ok", ollama_status=ollama_state)
+            generation_state = "unavailable"
+        return HealthResponse(
+            status="ok",
+            generation_status=generation_state,
+            ollama_status=generation_state,
+        )
 
     @application.post(
         "/documents/upload",
@@ -554,6 +563,7 @@ def _run_pipeline(
         function,
         *args,
         embedding_model=resources.embedding_model,
+        embedding_config=resources.embedding_config,
         qdrant_client=resources.qdrant_client,
         qdrant_config=resources.qdrant_config,
         **(

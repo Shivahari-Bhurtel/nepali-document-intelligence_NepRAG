@@ -52,10 +52,10 @@ export interface IngestionResponse {
 
 export interface HealthResponse {
   status: string;
-  ollama_status: string;
+  generation_status: string;
 }
 
-export type ApiStatus = "checking" | "online" | "ollama-offline" | "offline";
+export type ApiStatus = "checking" | "online" | "generation-offline" | "offline";
 
 export type WorkspaceView = "home" | "library" | "workspace";
 export type SidebarTab = "files" | "chats";

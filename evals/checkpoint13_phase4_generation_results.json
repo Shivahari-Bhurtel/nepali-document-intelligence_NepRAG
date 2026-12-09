@@ -1,0 +1,54 @@
+{
+  "checkpoint": "13-phase-4",
+  "status": "blocked-live-evaluation",
+  "timestamp_local": "2026-12-08 Asia/Kathmandu",
+  "dataset": "evals/retrieval_quality_v3.jsonl",
+  "dataset_available": true,
+  "pilot_available": "evals/retrieval_quality_v3_pilot.jsonl",
+  "production_configuration": {
+    "embedding_model": "premmm/nepali-embedder-v1",
+    "qdrant_collection": "neprag_chunks_nepali_v1",
+    "historical_expected_points": 1107,
+    "vector_dimension": 768,
+    "top_k": 10,
+    "minimum_score": 0.25,
+    "lexical_rerank_weight": 0.2,
+    "context_limit_chars_code_default": 800,
+    "temperature": 0.1,
+    "max_output_tokens": 64,
+    "timeout_seconds": 120,
+    "generation_model": "universalml/NepaliGPT-2.0 Q4_K_M",
+    "generation_endpoint": "http://127.0.0.1:9931/v1"
+  },
+  "preflight": {
+    "llama_server_health": "unavailable: connection refused on 127.0.0.1:9931",
+    "fastapi_health": "unavailable: connection refused on 127.0.0.1:8000",
+    "nvidia_driver": "unavailable: nvidia-smi could not communicate with the driver",
+    "torch_cuda_available": false,
+    "local_llama_server_binary": "/usr/bin/llama-server (present; version 1.1.1-dev)",
+    "local_generation_model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf (present; 4920735200 bytes)",
+    "available_system_memory_at_check": "approximately 3.5 GiB available (15 GiB total)",
+    "swap_at_check": "4 GiB total, effectively exhausted (approximately 41 MiB free)",
+    "generation_requests_sent": 0,
+    "qdrant_writes": 0,
+    "qdrant_read_only_point_counts": {
+      "neprag_chunks_nepali_v1": 1107,
+      "neprag_chunks": 153
+    }
+  },
+  "results": [],
+  "metrics": {
+    "answer_correctness": null,
+    "evidence_support": null,
+    "citation_accuracy": null,
+    "answerable_abstention_rate": null,
+    "unanswerable_abstention_rate": null,
+    "unsupported_answer_rate": null,
+    "latency": null
+  },
+  "blocker": "Final v3 benchmark is now frozen at 112 records, but live evaluation is blocked: llama.cpp and FastAPI ports refused connections, NVIDIA driver unavailable, CUDA unavailable, and available RAM (~3.5 GiB) is less than the 4.92 GB model file with swap exhausted. CPU model startup was not attempted.",
+  "dataset_question_count": 112,
+  "dataset_sha256": "df46f045592c834a5486cec9ceefcae6fb02eb7f6294c7c6503a813366b9d7ff",
+  "generation_requests_sent": 0,
+  "live_evaluation_status": "blocked_preflight"
+}

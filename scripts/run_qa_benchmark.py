@@ -75,6 +75,26 @@ def _retrieval_hit(
     )
 
 
+def _citations_match_sources(
+    citations: list[dict[str, Any]], source_references: list[dict[str, Any]]
+) -> bool:
+    """Check that answer citations map to an exact retrieved source/page pair."""
+    references = {
+        item.get("reference_id"): (item.get("source"), item.get("physical_page"))
+        for item in source_references
+        if item.get("reference_id") is not None
+    }
+    return bool(citations) and all(
+        item.get("reference_id") in references
+        and (
+            item.get("source"),
+            item.get("physical_page"),
+        )
+        == references[item.get("reference_id")]
+        for item in citations
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api-url", default="http://localhost:8000")
@@ -104,6 +124,7 @@ def main() -> None:
 
     elapsed_values = []
     hits = 0
+    citation_valid_count = 0
     for item in items:
         sources = sources_by_filename.get(item["source_filename"], [])
         if len(sources) != 1:
@@ -131,12 +152,18 @@ def main() -> None:
             expected_chunk_index=item["expected_chunk_index"],
         )
         hits += int(retrieval_hit)
+        citation_valid = _citations_match_sources(
+            response.get("citations", []), response.get("source_references", [])
+        )
+        citation_valid_count += int(citation_valid)
         print(
             json.dumps(
                 {
                     "id": item["id"],
                     "wall_seconds": elapsed,
                     "retrieval_hit": retrieval_hit,
+                    "citations_match_retrieved_sources": citation_valid,
+                    "model_name": response.get("model_name"),
                     "expected_answer": item["expected_answer"],
                     "answer": response.get("answer", ""),
                 },
@@ -151,6 +178,8 @@ def main() -> None:
                 "items": len(items),
                 "retrieval_hits": hits,
                 "retrieval_hit_rate": hits / len(items),
+                "citations_match_retrieved_sources": citation_valid_count,
+                "citation_validity_rate": citation_valid_count / len(items),
                 "wall_seconds_p50": statistics.median(elapsed_values),
                 "wall_seconds_p95": _percentile(elapsed_values, 0.95),
             },

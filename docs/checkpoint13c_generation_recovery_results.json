@@ -1,0 +1,1531 @@
+{
+  "checkpoint": "13C",
+  "endpoint": "http://127.0.0.1:8000/chat",
+  "dataset": "evals/retrieval_quality_v3.jsonl",
+  "results": [
+    {
+      "question_id": "champa-wedding-night",
+      "question": "विवाहको रात चम्पालाई निद्रा लाग्यो?",
+      "expected_answer": "लागेन",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 24,
+          "chunk_index": 60,
+          "evidence": "रातभरि दुलहीलाई निद्रा लागेन",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 23.058,
+      "answer": "दिइएको पाठमा विवाहको रात चम्पालाई निद्रा लागेको उल्लेख गरिएको छैन । दिइएको सन्दर्भमा पर्याप्त जानकारी छैन ।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "printed_page": null,
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.7059666952186237
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 716,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.7334465619409873,
+          0.7116577207934718,
+          0.7059666952186237,
+          0.6987271991543945,
+          0.737777073976043,
+          0.7340497530189292,
+          0.7179421038453638,
+          0.738927314267201,
+          0.7227581414511136,
+          0.7115725264355731
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 60,
+          "prompt_tokens": 983,
+          "total_tokens": 1043,
+          "prompt_tokens_details": {
+            "cached_tokens": 450
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 450,
+          "prompt_n": 533,
+          "prompt_ms": 16940.333,
+          "prompt_per_token_ms": 31.78298874296435,
+          "prompt_per_second": 31.46337206004156,
+          "predicted_n": 60,
+          "predicted_ms": 5933.683,
+          "predicted_per_token_ms": 100.57089830508474,
+          "predicted_per_second": 9.943234244229089
+        },
+        "usage_metadata": {
+          "input_tokens": 983,
+          "output_tokens": 60,
+          "total_tokens": 1043
+        },
+        "prompt_preparation_seconds": 7.924500096123666e-05,
+        "model_invocation_seconds": 23.01731378799741
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 7015,
+        "swap_free_mib": 1284,
+        "gpu_used_free_mib": "3332, 2494"
+      },
+      "resources_after": {
+        "ram_available_mib": 7032,
+        "swap_free_mib": 1221,
+        "gpu_used_free_mib": "3332, 2494"
+      }
+    },
+    {
+      "question_id": "shak-author",
+      "question": "शाकुन्तल महाकाव्यका लेखक को हुन्?",
+      "expected_answer": "लक्ष्मीप्रसाद देवकोटा",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 2,
+          "chunk_index": 1,
+          "evidence": "लक्ष्मीप्रसाद देवकोटा",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 22.102,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 6,
+          "printed_page": null,
+          "chunk_index": 6,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.582747919871232
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 769,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.582747919871232,
+          0.5253879006975043,
+          0.5216884071129153,
+          0.5162908702981521,
+          0.5072502598316715,
+          0.5323614429240455,
+          0.5078880409134352,
+          0.5059561892350364,
+          0.5030499907020857,
+          0.50253545809228
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 34,
+          "prompt_tokens": 1032,
+          "total_tokens": 1066,
+          "prompt_tokens_details": {
+            "cached_tokens": 441
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 441,
+          "prompt_n": 591,
+          "prompt_ms": 18633.954,
+          "prompt_per_token_ms": 31.529532994923862,
+          "prompt_per_second": 31.71629596166224,
+          "predicted_n": 34,
+          "predicted_ms": 3339.713,
+          "predicted_per_token_ms": 101.20342424242425,
+          "predicted_per_second": 9.881088584558013
+        },
+        "usage_metadata": {
+          "input_tokens": 1032,
+          "output_tokens": 34,
+          "total_tokens": 1066
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 7024,
+        "swap_free_mib": 1221,
+        "gpu_used_free_mib": "3332, 2494"
+      },
+      "resources_after": {
+        "ram_available_mib": 6960,
+        "swap_free_mib": 1103,
+        "gpu_used_free_mib": "3332, 2494"
+      }
+    },
+    {
+      "question_id": "ananda-opening-image",
+      "question": "आनन्द-शतकको पहिलो पदमा संसारले के लपेट्छ?",
+      "expected_answer": "दुःख नाना",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "लपेटिन्छ संसारले दुःख नाना",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 23.711,
+      "answer": "संसारले दुःख नाना लपेट्छ । [1]",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-aananda-sataka.pdf",
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 1,
+          "printed_page": "७",
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_corrected_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol",
+            "manual_ocr_correction"
+          ],
+          "score": 0.7030872108494128
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-aananda-sataka.pdf",
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 1,
+          "printed_page": "७",
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_corrected_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol",
+            "manual_ocr_correction"
+          ],
+          "score": 0.7030872108494128
+        },
+        {
+          "reference_id": 2,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 290,
+          "printed_page": null,
+          "chunk_index": 524,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6294655840827668
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 2,
+        "context_character_count": 746,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 8,
+        "scores": [
+          0.7030872108494128,
+          0.6120524243356653,
+          0.6294655840827668,
+          0.5900268411861207,
+          0.60936863291378,
+          0.5968255617277478,
+          0.5912714484826085,
+          0.5899228963681817,
+          0.5891129869084243,
+          0.5861517818256174
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 1031,
+          "total_tokens": 1052,
+          "prompt_tokens_details": {
+            "cached_tokens": 441
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 441,
+          "prompt_n": 590,
+          "prompt_ms": 21331.363,
+          "prompt_per_token_ms": 36.154852542372886,
+          "prompt_per_second": 27.658804549901475,
+          "predicted_n": 21,
+          "predicted_ms": 2172.936,
+          "predicted_per_token_ms": 108.64680000000001,
+          "predicted_per_second": 9.204136707201684
+        },
+        "usage_metadata": {
+          "input_tokens": 1031,
+          "output_tokens": 21,
+          "total_tokens": 1052
+        },
+        "prompt_preparation_seconds": 0.00011017799988621846,
+        "model_invocation_seconds": 23.679319522001606
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6950,
+        "swap_free_mib": 1103,
+        "gpu_used_free_mib": "3332, 2494"
+      },
+      "resources_after": {
+        "ram_available_mib": 6780,
+        "swap_free_mib": 1061,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "prithviraj-title",
+      "question": "पृथ्वीराज चौहान कविताको शीर्षक के हो?",
+      "expected_answer": "पृथ्वीराज चौहान",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "पृथ्वीराज चौहान",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 26.275,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-prithviraj-chauhan.pdf",
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "printed_page": "१८",
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.7891428843435125
+        },
+        {
+          "reference_id": 2,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-prithviraj-chauhan.pdf",
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 60,
+          "printed_page": "७७",
+          "chunk_index": 59,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.6203282442342314
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 2,
+        "context_character_count": 790,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 8,
+        "scores": [
+          0.7891428843435125,
+          0.7047611377341355,
+          0.7009260055412996,
+          0.6634597966753036,
+          0.6493529567027665,
+          0.6203282442342314,
+          0.6098361934125742,
+          0.6094862685102103,
+          0.6011178943252065,
+          0.5951877102648503
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 35,
+          "prompt_tokens": 1031,
+          "total_tokens": 1066,
+          "prompt_tokens_details": {
+            "cached_tokens": 444
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 444,
+          "prompt_n": 587,
+          "prompt_ms": 22590.815,
+          "prompt_per_token_ms": 38.48520442930153,
+          "prompt_per_second": 25.98401164367023,
+          "predicted_n": 35,
+          "predicted_ms": 3538.829,
+          "predicted_per_token_ms": 104.08320588235294,
+          "predicted_per_second": 9.607697913631881
+        },
+        "usage_metadata": {
+          "input_tokens": 1031,
+          "output_tokens": 35,
+          "total_tokens": 1066
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6781,
+        "swap_free_mib": 1061,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6733,
+        "swap_free_mib": 1045,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "shak-gautami",
+      "question": "गौतमिले शकुन्तलालाई के नगर्नु भनेकी छन्?",
+      "expected_answer": "गिजिएर नबस्नु",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 227,
+          "chunk_index": 417,
+          "evidence": "टट्टा नगर्नु गिजिएर नबस्नु नानी",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 22.062,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 358,
+          "printed_page": null,
+          "chunk_index": 661,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.7114977131273916
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 532,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.7114977131273916,
+          0.7000786128112841,
+          0.6934576358036185,
+          0.6882518305843677,
+          0.6867009908215649,
+          0.7349859061644666,
+          0.6826515353957974,
+          0.672955979826811,
+          0.668925430124302,
+          0.6897688298757754
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 64,
+          "prompt_tokens": 880,
+          "total_tokens": 944,
+          "prompt_tokens_details": {
+            "cached_tokens": 466
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "length",
+        "timings": {
+          "cache_n": 466,
+          "prompt_n": 414,
+          "prompt_ms": 15621.717,
+          "prompt_per_token_ms": 37.73361594202899,
+          "prompt_per_second": 26.50156829751813,
+          "predicted_n": 64,
+          "predicted_ms": 6293.742,
+          "predicted_per_token_ms": 99.90066666666667,
+          "predicted_per_second": 10.00994321025552
+        },
+        "usage_metadata": {
+          "input_tokens": 880,
+          "output_tokens": 64,
+          "total_tokens": 944
+        },
+        "abstention_reason": "Local model returned a substantive answer without a citation",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6732,
+        "swap_free_mib": 1045,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6717,
+        "swap_free_mib": 1047,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "champa-grandfather",
+      "question": "हजुरबुबाले खेल्न भनेपछि चम्पाले के गरिन्?",
+      "expected_answer": "उफ्रँदै र नाच्दै बाहिर निस्किन्",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 10,
+          "chunk_index": 18,
+          "evidence": "तब चम्पा उफ्रँदै, नाच्दै कोठाबाट बाहिर निस्किन्",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 22.452,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 10,
+          "printed_page": null,
+          "chunk_index": 18,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_corrected_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "manual_ocr_correction"
+          ],
+          "score": 0.799939861797227
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 663,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.799939861797227,
+          0.7852992337354225,
+          0.7913027034049656,
+          0.7323302971092414,
+          0.7568267257182515,
+          0.75378085176384,
+          0.7480835703021046,
+          0.7436118306032355,
+          0.7362339393183073,
+          0.7523140205963741
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 64,
+          "prompt_tokens": 944,
+          "total_tokens": 1008,
+          "prompt_tokens_details": {
+            "cached_tokens": 441
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "length",
+        "timings": {
+          "cache_n": 441,
+          "prompt_n": 503,
+          "prompt_ms": 16110.384,
+          "prompt_per_token_ms": 32.02859642147117,
+          "prompt_per_second": 31.22209874078731,
+          "predicted_n": 64,
+          "predicted_ms": 6207.061,
+          "predicted_per_token_ms": 98.52477777777777,
+          "predicted_per_second": 10.14973108851355
+        },
+        "usage_metadata": {
+          "input_tokens": 944,
+          "output_tokens": 64,
+          "total_tokens": 1008
+        },
+        "abstention_reason": "Local model returned a substantive answer without a citation",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6617,
+        "swap_free_mib": 1073,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6587,
+        "swap_free_mib": 1073,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "champa-letter-time",
+      "question": "चम्पाले रामकान्तको पत्र कति दिनपछि फेला पारिन्?",
+      "expected_answer": "पाँचौँ दिनमा",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 45,
+          "chunk_index": 119,
+          "evidence": "चम्पाले पाँचौं दिनका दिन आफूलाई लेखिएको पत्र फेला पारिन्",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 20.84,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 48,
+          "printed_page": "४३",
+          "chunk_index": 127,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.793465358218702
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 723,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.754464509935803,
+          0.793465358218702,
+          0.7498824104315551,
+          0.7760178013508878,
+          0.7731176267823753,
+          0.7818901263835341,
+          0.7642175975831093,
+          0.7383221057446095,
+          0.7340844825198407,
+          0.7307638768544054
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 986,
+          "total_tokens": 1018,
+          "prompt_tokens_details": {
+            "cached_tokens": 450
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 450,
+          "prompt_n": 536,
+          "prompt_ms": 17626.231,
+          "prompt_per_token_ms": 32.88475932835821,
+          "prompt_per_second": 30.40922361677888,
+          "predicted_n": 32,
+          "predicted_ms": 3087.247,
+          "predicted_per_token_ms": 99.58861290322581,
+          "predicted_per_second": 10.04130864812566
+        },
+        "usage_metadata": {
+          "input_tokens": 986,
+          "output_tokens": 32,
+          "total_tokens": 1018
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6589,
+        "swap_free_mib": 1073,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6492,
+        "swap_free_mib": 1058,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "shak-friends",
+      "question": "अनसूयासँगै कुन सखीको नाम आएको छ?",
+      "expected_answer": "प्रियंवदा",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 81,
+          "chunk_index": 144,
+          "evidence": "अनसूया तथा चारु अर्की एक प्रियम्वदा",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 21.483,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 81,
+          "printed_page": null,
+          "chunk_index": 144,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6388600697542822
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 739,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.6388600697542822,
+          0.5680982178658902,
+          0.60478225275049,
+          0.6009346172780177,
+          0.5830628000189342,
+          0.5827885781216704,
+          0.5811528192782891,
+          0.5658515941729523,
+          0.5637551300475528,
+          0.5630921088102535
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 1022,
+          "total_tokens": 1046,
+          "prompt_tokens_details": {
+            "cached_tokens": 466
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 466,
+          "prompt_n": 556,
+          "prompt_ms": 18952.936,
+          "prompt_per_token_ms": 34.08801438848921,
+          "prompt_per_second": 29.335824275457902,
+          "predicted_n": 24,
+          "predicted_ms": 2328.236,
+          "predicted_per_token_ms": 101.22765217391304,
+          "predicted_per_second": 9.87872363454564
+        },
+        "usage_metadata": {
+          "input_tokens": 1022,
+          "output_tokens": 24,
+          "total_tokens": 1046
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6489,
+        "swap_free_mib": 1058,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6435,
+        "swap_free_mib": 1024,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "ananda-sun",
+      "question": "जलका लहरमा केको झझल्को छ?",
+      "expected_answer": "घामको",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 19,
+          "chunk_index": 18,
+          "evidence": "जल लहरमा छ घामको झझल्को",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 21.176,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-aananda-sataka.pdf",
+          "source_filename": "sahityaras-aananda-sataka.pdf",
+          "physical_page": 19,
+          "printed_page": null,
+          "chunk_index": 18,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.5646428104631263
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 649,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.5646428104631263,
+          0.5845555022898747,
+          0.5635245742536841,
+          0.6004928164063501,
+          0.5895794403974941,
+          0.5758766935512274,
+          0.5693358180515387,
+          0.5690478179779527,
+          0.5606256062447668,
+          0.5601482212853705
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 28,
+          "prompt_tokens": 936,
+          "total_tokens": 964,
+          "prompt_tokens_details": {
+            "cached_tokens": 455
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 455,
+          "prompt_n": 481,
+          "prompt_ms": 18383.386,
+          "prompt_per_token_ms": 38.21909771309771,
+          "prompt_per_second": 26.164929572821897,
+          "predicted_n": 28,
+          "predicted_ms": 2655.512,
+          "predicted_per_token_ms": 98.3522962962963,
+          "predicted_per_second": 10.167530781258002
+        },
+        "usage_metadata": {
+          "input_tokens": 936,
+          "output_tokens": 28,
+          "total_tokens": 964
+        },
+        "abstention_reason": "Local model returned a filename or page number instead of a supplied citation marker",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6435,
+        "swap_free_mib": 1024,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6520,
+        "swap_free_mib": 1024,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "prithvi-sarga",
+      "question": "पृथ्वीराज चौहान काव्यको पहिलो सर्गलाई के भनिएको छ?",
+      "expected_answer": "प्रथम सर्ग",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "chunk_index": 0,
+          "evidence": "पृथ्वीराज चौहान प्रथम सर्ग",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 18.147,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/sahityaras-prithviraj-chauhan.pdf",
+          "source_filename": "sahityaras-prithviraj-chauhan.pdf",
+          "physical_page": 1,
+          "printed_page": "१८",
+          "chunk_index": 0,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [
+            "control_character",
+            "mixed_script_or_embedded_symbol"
+          ],
+          "score": 0.8300900360032765
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 441,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.8300900360032765,
+          0.7781608187160329,
+          0.7205835185309675,
+          0.739893578613287,
+          0.6973093990899523,
+          0.7065706715100921,
+          0.6959947969941139,
+          0.6879236543783054,
+          0.6848211148879977,
+          0.6622401187812336
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 39,
+          "prompt_tokens": 826,
+          "total_tokens": 865,
+          "prompt_tokens_details": {
+            "cached_tokens": 444
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 444,
+          "prompt_n": 382,
+          "prompt_ms": 14267.931,
+          "prompt_per_token_ms": 37.350604712041886,
+          "prompt_per_second": 26.77332824219573,
+          "predicted_n": 39,
+          "predicted_ms": 3767.867,
+          "predicted_per_token_ms": 99.15439473684211,
+          "predicted_per_second": 10.085281672628042
+        },
+        "usage_metadata": {
+          "input_tokens": 826,
+          "output_tokens": 39,
+          "total_tokens": 865
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6515,
+        "swap_free_mib": 1024,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6388,
+        "swap_free_mib": 1024,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "champa-mirror-song",
+      "question": "चम्पाले फिल्मका गाना कहाँ गुनगुनाउँथिन्?",
+      "expected_answer": "ऐनाअगाडि",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "chunk_index": 76,
+          "evidence": "उनी फिल्मका गाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 4.315,
+      "answer": "चम्पाले फिल्मका गाना ऐनाअगाडि गुनगुनाउँथिन् । [1]",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "printed_page": null,
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.7738188062070214
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "printed_page": null,
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.7738188062070214
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 716,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.7738188062070214,
+          0.8212596030448368,
+          0.7801957228200741,
+          0.7798975725799768,
+          0.7766811887761546,
+          0.7748889391550121,
+          0.7522597914112847,
+          0.7498701003867192,
+          0.7440714065057363,
+          0.740381058460423
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 33,
+          "prompt_tokens": 987,
+          "total_tokens": 1020,
+          "prompt_tokens_details": {
+            "cached_tokens": 958
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 958,
+          "prompt_n": 29,
+          "prompt_ms": 1026.399,
+          "prompt_per_token_ms": 35.39306896551724,
+          "prompt_per_second": 28.254119499337005,
+          "predicted_n": 33,
+          "predicted_ms": 3150.903,
+          "predicted_per_token_ms": 98.46571875,
+          "predicted_per_second": 10.155818824000612
+        },
+        "usage_metadata": {
+          "input_tokens": 987,
+          "output_tokens": 33,
+          "total_tokens": 1020
+        },
+        "prompt_preparation_seconds": 3.712099714903161e-05,
+        "model_invocation_seconds": 4.2867710149948834
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6416,
+        "swap_free_mib": 1026,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6450,
+        "swap_free_mib": 1026,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "shakuntala-dream-setting",
+      "question": "शकुन्तला सपनामा कहाँ थिइन्?",
+      "expected_answer": "वनमा परीसँग",
+      "expected_class": "answerable",
+      "expected_evidence": [
+        {
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "chunk_index": 158,
+          "evidence": "सपनामा वनमा परीसँग",
+          "verification": "source_visual",
+          "verification_rationale": "Checkpoint 8 को sampled source-image audit मा यो physical page प्रत्यक्ष हेरी उत्तर/उद्धरणसँग मिलाइएको; पूर्ण corpus OCR audit होइन।"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 20.114,
+      "answer": "शकुन्तला सपनामा वनमा परीसँग थिइन् । [1]",
+      "citations": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "printed_page": null,
+          "chunk_index": 158,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6158868158724222
+        }
+      ],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "source_filename": "LaxmiPrasadDevkota2025BS_ShakuntalaMahakavya.pdf",
+          "physical_page": 89,
+          "printed_page": null,
+          "chunk_index": 158,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.6158868158724222
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 713,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.6158868158724222,
+          0.5834251410915997,
+          0.62055365439704,
+          0.6098813528409643,
+          0.5929686549375057,
+          0.584446698540375,
+          0.5774069228059816,
+          0.5632566200167919,
+          0.5564791830490887,
+          0.548992861682218
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 26,
+          "prompt_tokens": 995,
+          "total_tokens": 1021,
+          "prompt_tokens_details": {
+            "cached_tokens": 466
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 466,
+          "prompt_n": 529,
+          "prompt_ms": 17515.832,
+          "prompt_per_token_ms": 33.111213610586006,
+          "prompt_per_second": 30.201248790237315,
+          "predicted_n": 26,
+          "predicted_ms": 2462.2,
+          "predicted_per_token_ms": 98.488,
+          "predicted_per_second": 10.153521241166438
+        },
+        "usage_metadata": {
+          "input_tokens": 995,
+          "output_tokens": 26,
+          "total_tokens": 1021
+        },
+        "prompt_preparation_seconds": 6.85299964970909e-05,
+        "model_invocation_seconds": 20.07848368499981
+      },
+      "error": null,
+      "resources_before": {
+        "ram_available_mib": 6444,
+        "swap_free_mib": 1026,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6407,
+        "swap_free_mib": 1027,
+        "gpu_used_free_mib": "3334, 2492"
+      }
+    },
+    {
+      "question_id": "champa-mirror-paraphrase",
+      "question": "ऐनाअगाडि चम्पा के गरिरहेकी हुन्थिन्?",
+      "dataset": "evals/retrieval_quality_expanded.jsonl",
+      "expected_answer": "फिल्मका गाना गुनगुनाइरहन्थिन्",
+      "expected_class": null,
+      "expected_evidence": [
+        {
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "chunk_index": 76,
+          "evidence": "उनी फिल्मका गाना पनि बराबर ऐनाअगाडि गुनगुनाइरहन्थिन्"
+        }
+      ],
+      "http_status": 200,
+      "latency_seconds": 4.178,
+      "answer": "दिइएको सन्दर्भमा यसको उत्तर दिन पर्याप्त जानकारी छैन।",
+      "citations": [],
+      "source_references": [
+        {
+          "reference_id": 1,
+          "source": "/home/shiva/Downloads/NepRAG 3/NepRAG 2/data/raw/champa_print.pdf",
+          "source_filename": "champa_print.pdf",
+          "physical_page": 30,
+          "printed_page": null,
+          "chunk_index": 76,
+          "extraction_method": "ocr",
+          "extraction_quality": "ocr_needs_review",
+          "review_required": true,
+          "quality_flags": [],
+          "score": 0.8155697813690782
+        }
+      ],
+      "retrieval_metadata": {
+        "top_k": 10,
+        "minimum_score": 0.25,
+        "lexical_rerank_weight": 0.2,
+        "source_filter": null,
+        "retrieved_count": 10,
+        "context_reference_count": 1,
+        "context_character_count": 716,
+        "skipped_duplicates": 0,
+        "skipped_over_limit": 9,
+        "scores": [
+          0.8155697813690782,
+          0.8086535608680365,
+          0.7861181391499689,
+          0.82265455342534,
+          0.807666003333187,
+          0.8042725836254128,
+          0.8039854610667964,
+          0.8009146126630936,
+          0.7938544084110735,
+          0.7772967821974421
+        ]
+      },
+      "response_metadata": {
+        "token_usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 988,
+          "total_tokens": 1019,
+          "prompt_tokens_details": {
+            "cached_tokens": 958
+          }
+        },
+        "model_name": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "model": "/home/shiva/AI-Models/NepRAG/nepaligpt-2.0-q4_k_m.gguf",
+        "finish_reason": "stop",
+        "timings": {
+          "cache_n": 958,
+          "prompt_n": 30,
+          "prompt_ms": 1018.223,
+          "prompt_per_token_ms": 33.94076666666667,
+          "prompt_per_second": 29.46309403735724,
+          "predicted_n": 31,
+          "predicted_ms": 3017.092,
+          "predicted_per_token_ms": 100.56973333333333,
+          "predicted_per_second": 9.943349423882335
+        },
+        "usage_metadata": {
+          "input_tokens": 988,
+          "output_tokens": 31,
+          "total_tokens": 1019
+        },
+        "abstention_reason": "Answer claims were not lexically supported by their cited passages",
+        "unsupported_claim_abstained": true
+      },
+      "resources_before": {
+        "ram_available_mib": 6436,
+        "swap_free_mib": 1054,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "resources_after": {
+        "ram_available_mib": 6374,
+        "swap_free_mib": 1054,
+        "gpu_used_free_mib": "3334, 2492"
+      },
+      "error": null
+    }
+  ],
+  "required_smoke_test": {
+    "question_id": "champa-author",
+    "question": "चम्पा उपन्यासका लेखक को हुन्?",
+    "expected_answer": "लक्ष्मीप्रसाद देवकोटा",
+    "expected_evidence": [
+      {
+        "source_filename": "champa_print.pdf",
+        "physical_page": 1,
+        "chunk_index": 0,
+        "evidence": "लक्ष्मीप्रसाद देवकोटा"
+      }
+    ],
+    "http_status": 200,
+    "latency_seconds": 33.924,
+    "answer": "चम्पा उपन्यासका लेखक देवकोटा हुन् । [1]",
+    "citations": [
+      {
+        "reference_id": 1,
+        "source_filename": "champa_print.pdf",
+        "physical_page": 4,
+        "chunk_index": 4,
+        "extraction_method": "ocr",
+        "extraction_quality": "ocr_needs_review",
+        "review_required": true
+      }
+    ],
+    "source_references": [
+      {
+        "reference_id": 1,
+        "source_filename": "champa_print.pdf",
+        "physical_page": 4,
+        "chunk_index": 4
+      }
+    ],
+    "retrieval_metadata": {
+      "top_k": 10,
+      "minimum_score": 0.25,
+      "lexical_rerank_weight": 0.2,
+      "retrieved_count": 10,
+      "context_reference_count": 1,
+      "context_character_count": 794
+    },
+    "generation_metadata": {
+      "input_tokens": 1012,
+      "output_tokens": 26,
+      "prompt_eval_seconds": 30.53631,
+      "generation_eval_seconds": 2.502847
+    },
+    "assessment": "HTTP and citation validation succeeded. Partial answer: the retrieved page-4 context mentions Devkota but not the full expected name; the visually verified expected evidence on page 1 was not cited."
+  },
+  "runtime_configuration": {
+    "before": {
+      "ctx_size": 1024,
+      "parallel_slots": 4,
+      "gpu_layers": 12,
+      "batch_size": 128,
+      "micro_batch_size": 64,
+      "threads": 6
+    },
+    "after": {
+      "ctx_size": 2048,
+      "parallel_slots": 1,
+      "gpu_layers": 12,
+      "batch_size": 64,
+      "micro_batch_size": 16,
+      "threads": 6
+    },
+    "after_observed_server_context": 2048,
+    "after_observed_server_slots": 1
+  },
+  "direct_generation_stability": {
+    "requests": [
+      {
+        "latency_seconds": 1.728,
+        "http_status": 200,
+        "generated_tokens": 12,
+        "tokens_per_second": 12.958,
+        "answer": "नमस्ते! म तपाईंल"
+      },
+      {
+        "latency_seconds": 1.401,
+        "http_status": 200,
+        "generated_tokens": 12,
+        "tokens_per_second": 13.477,
+        "answer": "2 र 3 को योग 5 हो।"
+      },
+      {
+        "latency_seconds": 1.634,
+        "http_status": 200,
+        "generated_tokens": 12,
+        "tokens_per_second": 13.559,
+        "answer": "नेपालको राजधानी काठम"
+      },
+      {
+        "latency_seconds": 1.368,
+        "http_status": 200,
+        "generated_tokens": 12,
+        "tokens_per_second": 13.538,
+        "answer": "मलाई माफ गर्नुहोस्, तर"
+      },
+      {
+        "latency_seconds": 1.295,
+        "http_status": 200,
+        "generated_tokens": 12,
+        "tokens_per_second": 13.489,
+        "answer": "नमस्ते! तिमीलाई देख"
+      }
+    ],
+    "all_completed": true,
+    "latency_min_seconds": 1.295,
+    "latency_max_seconds": 1.728,
+    "resources_before": {
+      "ram_available_mib": 7734,
+      "swap_free_mib": 1995,
+      "gpu_used_mib": 2265,
+      "gpu_free_mib": 3561
+    },
+    "resources_after": {
+      "ram_available_mib": 7689,
+      "swap_free_mib": 1995,
+      "gpu_used_mib": 2265,
+      "gpu_free_mib": 3561
+    },
+    "note": "Short completion cap was 12 tokens; some outputs end mid-sentence by design. This test verified HTTP response parsing and repeat inference, not answer quality."
+  },
+  "focused_chat_summary": {
+    "calls_recorded": 14,
+    "http_200_count": 14,
+    "timeouts": 0,
+    "citation_bearing_responses": 4,
+    "fully_supported_expected_answer_and_page_matches": 3,
+    "expected_answerable_abstentions_or_partial_answer": 11,
+    "test_chat_calls": 13,
+    "test_chat_citations": 3
+  }
+}
